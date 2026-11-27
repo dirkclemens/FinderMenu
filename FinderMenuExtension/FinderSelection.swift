@@ -63,6 +63,17 @@ struct FinderItem {
     /// or a disk image.
     let isOnReadOnlyVolume: Bool
 
+    /// `true` for folders and packages such as apps, which are folders on disk; unlike
+    /// ``isFolder``, which follows Finder and counts packages as files.
+    let isDirectory: Bool
+
+    /// The POSIX permissions such as `0o644`, including setuid, setgid and sticky bit; `nil` if
+    /// the item doesn't exist. For symbolic links, those of the item they point to.
+    let permissions: Int?
+
+    /// `true` if the item belongs to the current user, who may therefore change its permissions.
+    let isOwnedByCurrentUser: Bool
+
     init(url: URL) {
         self.url = url
         // Only metadata is read here, which the sandbox allows everywhere.
@@ -73,7 +84,11 @@ struct FinderItem {
         var fileSystem = statfs()
         isOnReadOnlyVolume = statfs(resolved.path(percentEncoded: false), &fileSystem) == 0
             && fileSystem.f_flags & UInt32(MNT_RDONLY) != 0
-        let isDirectory = values?.isDirectory ?? url.hasDirectoryPath
+        var status = stat()
+        let hasStatus = stat(resolved.path(percentEncoded: false), &status) == 0
+        permissions = hasStatus ? Int(status.st_mode) & 0o7777 : nil
+        isOwnedByCurrentUser = hasStatus && status.st_uid == getuid()
+        isDirectory = values?.isDirectory ?? url.hasDirectoryPath
         isFolder = isDirectory && !(values?.isPackage ?? false)
         contentType = values?.contentType
             ?? (url.pathExtension.isEmpty ? nil : UTType(filenameExtension: url.pathExtension))

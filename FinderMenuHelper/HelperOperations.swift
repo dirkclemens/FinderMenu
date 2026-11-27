@@ -12,9 +12,18 @@ enum HelperOperations {
         switch request.function {
         case .makeSymbolicLink:
             return try SymbolicLinks.make(for: items)
+        case .makeExecutable:
+            try PermissionChanges.makeExecutable(items)
+        case .removeExecutable:
+            try PermissionChanges.removeExecutable(items)
+        case .ownerReadWrite, .ownerReadOnly, .ownerNoAccess, .groupReadWrite, .groupReadOnly,
+             .groupNoAccess, .everyoneReadWrite, .everyoneReadOnly, .everyoneNoAccess:
+            guard let change = request.function.permissionChange else { throw HelperError.unsupported(request.function) }
+            try PermissionChanges.set(change.access, for: change.permissionClass, on: items)
         default:
             throw HelperError.unsupported(request.function)
         }
+        return []
     }
 }
 

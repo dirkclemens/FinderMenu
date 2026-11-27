@@ -12,6 +12,42 @@ nonisolated enum MenuLayout {
         .function(.openOnGitHub),
         .separator,
         .function(.makeSymbolicLink),
+        .submenu(
+            LocalizedStringResource("Permissions", table: "Shared", comment: "Context menu item that opens a submenu with functions that change permissions"),
+            symbolName: "lock",
+            entries: [
+                .function(.makeExecutable),
+                .function(.removeExecutable),
+                .separator,
+                .submenu(
+                    LocalizedStringResource("Owner", table: "Shared", comment: "Submenu of the permissions submenu that sets what the owner may do"),
+                    symbolName: "person",
+                    entries: [
+                        .function(.ownerReadWrite),
+                        .function(.ownerReadOnly),
+                        .function(.ownerNoAccess),
+                    ]
+                ),
+                .submenu(
+                    LocalizedStringResource("Group", table: "Shared", comment: "Submenu of the permissions submenu that sets what the group may do"),
+                    symbolName: "person.2",
+                    entries: [
+                        .function(.groupReadWrite),
+                        .function(.groupReadOnly),
+                        .function(.groupNoAccess),
+                    ]
+                ),
+                .submenu(
+                    LocalizedStringResource("Everyone", table: "Shared", comment: "Submenu of the permissions submenu that sets what everyone else may do"),
+                    symbolName: "person.3",
+                    entries: [
+                        .function(.everyoneReadWrite),
+                        .function(.everyoneReadOnly),
+                        .function(.everyoneNoAccess),
+                    ]
+                ),
+            ]
+        ),
         .separator,
         .function(.copyPath),
         .function(.copyName),

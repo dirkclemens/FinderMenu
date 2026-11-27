@@ -11,6 +11,17 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case openInTerminal
     case openOnGitHub
     case makeSymbolicLink
+    case makeExecutable
+    case removeExecutable
+    case ownerReadWrite
+    case ownerReadOnly
+    case ownerNoAccess
+    case groupReadWrite
+    case groupReadOnly
+    case groupNoAccess
+    case everyoneReadWrite
+    case everyoneReadOnly
+    case everyoneNoAccess
     case copyPath
     case copyName
     case copyNameWithoutExtension
@@ -28,6 +39,28 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("Open on GitHub", table: "Shared", comment: "Name of a context menu function in the settings; opens the page of the repository on github.com in the browser")
         case .makeSymbolicLink:
             LocalizedStringResource("Make Symbolic Link", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .makeExecutable:
+            LocalizedStringResource("Make Executable (chmod +x)", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .removeExecutable:
+            LocalizedStringResource("Make Not Executable (chmod -x)", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .ownerReadWrite:
+            LocalizedStringResource("Owner: Read & Write", table: "Shared", comment: "Name of a context menu function in the settings that sets the owner’s permissions; use the terms of Finder’s Get Info window")
+        case .ownerReadOnly:
+            LocalizedStringResource("Owner: Read Only", table: "Shared", comment: "Name of a context menu function in the settings that sets the owner’s permissions; use the terms of Finder’s Get Info window")
+        case .ownerNoAccess:
+            LocalizedStringResource("Owner: No Access", table: "Shared", comment: "Name of a context menu function in the settings that sets the owner’s permissions; use the terms of Finder’s Get Info window")
+        case .groupReadWrite:
+            LocalizedStringResource("Group: Read & Write", table: "Shared", comment: "Name of a context menu function in the settings that sets the group’s permissions; use the terms of Finder’s Get Info window")
+        case .groupReadOnly:
+            LocalizedStringResource("Group: Read Only", table: "Shared", comment: "Name of a context menu function in the settings that sets the group’s permissions; use the terms of Finder’s Get Info window")
+        case .groupNoAccess:
+            LocalizedStringResource("Group: No Access", table: "Shared", comment: "Name of a context menu function in the settings that sets the group’s permissions; use the terms of Finder’s Get Info window")
+        case .everyoneReadWrite:
+            LocalizedStringResource("Everyone: Read & Write", table: "Shared", comment: "Name of a context menu function in the settings that sets the permissions of everyone else; use the terms of Finder’s Get Info window")
+        case .everyoneReadOnly:
+            LocalizedStringResource("Everyone: Read Only", table: "Shared", comment: "Name of a context menu function in the settings that sets the permissions of everyone else; use the terms of Finder’s Get Info window")
+        case .everyoneNoAccess:
+            LocalizedStringResource("Everyone: No Access", table: "Shared", comment: "Name of a context menu function in the settings that sets the permissions of everyone else; use the terms of Finder’s Get Info window")
         case .copyPath:
             LocalizedStringResource("Copy Path", table: "Shared", comment: "Name of a context menu function in the settings")
         case .copyName:
@@ -51,6 +84,17 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
         case .openInTerminal: "apple.terminal"
         case .openOnGitHub: "chevron.left.forwardslash.chevron.right"
         case .makeSymbolicLink: "link.badge.plus"
+        case .makeExecutable: "play.circle"
+        case .removeExecutable: "play.slash"
+        case .ownerReadWrite: "person"
+        case .ownerReadOnly: "person"
+        case .ownerNoAccess: "person"
+        case .groupReadWrite: "person.2"
+        case .groupReadOnly: "person.2"
+        case .groupNoAccess: "person.2"
+        case .everyoneReadWrite: "person.3"
+        case .everyoneReadOnly: "person.3"
+        case .everyoneNoAccess: "person.3"
         case .copyPath: "doc.on.clipboard"
         case .copyName: "textformat"
         case .copyNameWithoutExtension: "textformat.abc"
@@ -68,6 +112,28 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             nil
         case .openOnGitHub:
             LocalizedStringResource("https://github.com/name/Project", table: "Shared", comment: "Example of an opened repository page on github.com; translate the repository name")
+        case .makeExecutable:
+            LocalizedStringResource("chmod +x script.sh", table: "Shared", comment: "Example of a Terminal command; translate the file name")
+        case .removeExecutable:
+            LocalizedStringResource("chmod -x script.sh", table: "Shared", comment: "Example of a Terminal command; translate the file name")
+        case .ownerReadWrite:
+            LocalizedStringResource("rw- (folders: rwx)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .ownerReadOnly:
+            LocalizedStringResource("r-- (folders: r-x)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .ownerNoAccess:
+            LocalizedStringResource("---", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .groupReadWrite:
+            LocalizedStringResource("rw- (folders: rwx)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .groupReadOnly:
+            LocalizedStringResource("r-- (folders: r-x)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .groupNoAccess:
+            LocalizedStringResource("---", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .everyoneReadWrite:
+            LocalizedStringResource("rw- (folders: rwx)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .everyoneReadOnly:
+            LocalizedStringResource("r-- (folders: r-x)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .everyoneNoAccess:
+            LocalizedStringResource("---", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
         case .makeSymbolicLink:
             LocalizedStringResource("Report.pdf symlink → Report.pdf", table: "Shared", comment: "Example of a new symbolic link and the item it points to; translate “Report” and “symlink” like the app does")
         case .copyPath:

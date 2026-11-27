@@ -12,6 +12,17 @@
         }
       }
     },
+    "---" : {
+      "comment" : "Example of the read, write and execute permissions that a function sets; translate “folders”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "---"
+          }
+        }
+      }
+    },
     "/Users/name/Documents/Report.pdf" : {
       "comment" : "Example of a copied path; translate the file name",
       "localizations" : {
@@ -100,6 +111,116 @@
         }
       }
     },
+    "Everyone" : {
+      "comment" : "Submenu of the permissions submenu that sets what everyone else may do",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anderen"
+          }
+        }
+      }
+    },
+    "Everyone: No Access" : {
+      "comment" : "Name of a context menu function in the settings that sets the permissions of everyone else; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anderen: Keine Rechte"
+          }
+        }
+      }
+    },
+    "Everyone: Read & Write" : {
+      "comment" : "Name of a context menu function in the settings that sets the permissions of everyone else; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anderen: Lesen & Schreiben"
+          }
+        }
+      }
+    },
+    "Everyone: Read Only" : {
+      "comment" : "Name of a context menu function in the settings that sets the permissions of everyone else; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anderen: Nur Lesen"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "comment" : "Submenu of the permissions submenu that sets what the group may do",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe"
+          }
+        }
+      }
+    },
+    "Group: No Access" : {
+      "comment" : "Name of a context menu function in the settings that sets the group’s permissions; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe: Keine Rechte"
+          }
+        }
+      }
+    },
+    "Group: Read & Write" : {
+      "comment" : "Name of a context menu function in the settings that sets the group’s permissions; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe: Lesen & Schreiben"
+          }
+        }
+      }
+    },
+    "Group: Read Only" : {
+      "comment" : "Name of a context menu function in the settings that sets the group’s permissions; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe: Nur Lesen"
+          }
+        }
+      }
+    },
+    "Make Executable (chmod +x)" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausführbar machen (chmod +x)"
+          }
+        }
+      }
+    },
+    "Make Not Executable (chmod -x)" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr ausführbar (chmod -x)"
+          }
+        }
+      }
+    },
     "Make Symbolic Link" : {
       "comment" : "Name of a context menu function in the settings",
       "localizations" : {
@@ -140,6 +261,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf GitHub öffnen"
+          }
+        }
+      }
+    },
+    "Owner" : {
+      "comment" : "Submenu of the permissions submenu that sets what the owner may do",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigentümer"
+          }
+        }
+      }
+    },
+    "Owner: No Access" : {
+      "comment" : "Name of a context menu function in the settings that sets the owner’s permissions; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigentümer: Keine Rechte"
+          }
+        }
+      }
+    },
+    "Owner: Read & Write" : {
+      "comment" : "Name of a context menu function in the settings that sets the owner’s permissions; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigentümer: Lesen & Schreiben"
+          }
+        }
+      }
+    },
+    "Owner: Read Only" : {
+      "comment" : "Name of a context menu function in the settings that sets the owner’s permissions; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigentümer: Nur Lesen"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "comment" : "Context menu item that opens a submenu with functions that change permissions",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigungen"
           }
         }
       }
@@ -199,6 +375,28 @@
         }
       }
     },
+    "chmod +x script.sh" : {
+      "comment" : "Example of a Terminal command; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chmod +x Skript.sh"
+          }
+        }
+      }
+    },
+    "chmod -x script.sh" : {
+      "comment" : "Example of a Terminal command; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chmod -x Skript.sh"
+          }
+        }
+      }
+    },
     "https://github.com/name/Project" : {
       "comment" : "Example of an opened repository page on github.com; translate the repository name",
       "localizations" : {
@@ -206,6 +404,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "https://github.com/name/Projekt"
+          }
+        }
+      }
+    },
+    "r-- (folders: r-x)" : {
+      "comment" : "Example of the read, write and execute permissions that a function sets; translate “folders”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "r-- (Ordner: r-x)"
+          }
+        }
+      }
+    },
+    "rw- (folders: rwx)" : {
+      "comment" : "Example of the read, write and execute permissions that a function sets; translate “folders”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rw- (Ordner: rwx)"
           }
         }
       }

@@ -210,6 +210,28 @@
         }
       }
     },
+    "Make Executable (chmod +x)" : {
+      "comment" : "Context menu item in the Permissions submenu",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausführbar machen (chmod +x)"
+          }
+        }
+      }
+    },
+    "Make Not Executable (chmod -x)" : {
+      "comment" : "Context menu item in the Permissions submenu",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr ausführbar (chmod -x)"
+          }
+        }
+      }
+    },
     "Make Symbolic Link" : {
       "comment" : "Context menu item, one item selected",
       "localizations" : {
@@ -217,6 +239,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Symbolischen Link erstellen"
+          }
+        }
+      }
+    },
+    "No Access" : {
+      "comment" : "Context menu item in the Owner, Group and Everyone submenus; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Rechte"
           }
         }
       }
@@ -261,6 +294,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ auf GitHub öffnen"
+          }
+        }
+      }
+    },
+    "Read & Write" : {
+      "comment" : "Context menu item in the Owner, Group and Everyone submenus; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesen & Schreiben"
+          }
+        }
+      }
+    },
+    "Read Only" : {
+      "comment" : "Context menu item in the Owner, Group and Everyone submenus; use the terms of Finder’s Get Info window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Lesen"
           }
         }
       }

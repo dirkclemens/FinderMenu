@@ -32,18 +32,7 @@ private struct EntryList: View {
             case .function(let function):
                 FunctionToggle(function: function)
             case .submenu(let title, let symbolName, let entries):
-                Label {
-                    HStack(spacing: 4) {
-                        Text(title)
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: symbolName)
-                        .foregroundStyle(.tint)
-                }
-                .padding(.leading, 22)  // Lines up with the labels of the checkboxes.
+                SubmenuToggle(title: title, symbolName: symbolName, functions: entries.flatMap(\.functions))
                 VStack(alignment: .leading, spacing: 12) {
                     EntryList(entries: entries)
                 }
@@ -55,6 +44,36 @@ private struct EntryList: View {
     }
 }
 
+/// A submenu's title with a checkbox that shows or hides all of its functions at once. The
+/// checkbox shows a dash if only some of them are shown.
+private struct SubmenuToggle: View {
+    /// Symbols have different widths; a common width lines up the names after them.
+    static let iconWidth: CGFloat = 26
+
+    let title: LocalizedStringResource
+    let symbolName: String
+    let functions: [MenuFunction]
+    @Environment(SettingsStore.self) private var store
+
+    var body: some View {
+        Toggle(sources: functions.map(store.visibility(of:)), isOn: \.self) {
+            Label {
+                HStack(spacing: 4) {
+                    Text(title)
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: symbolName)
+                    .foregroundStyle(.tint)
+                    .frame(width: Self.iconWidth)
+            }
+        }
+        .toggleStyle(.checkbox)
+    }
+}
+
 /// A function with its symbol, name and an example, and a checkbox that shows or hides it.
 private struct FunctionToggle: View {
     let function: MenuFunction
@@ -62,7 +81,7 @@ private struct FunctionToggle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(isOn: isVisible) {
+            Toggle(isOn: store.visibility(of: function)) {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(function.name)
@@ -76,23 +95,27 @@ private struct FunctionToggle: View {
                 } icon: {
                     Image(systemName: function.symbolName)
                         .foregroundStyle(.tint)
+                        .frame(width: SubmenuToggle.iconWidth)
                 }
             }
             .toggleStyle(.checkbox)
 
             if function == .openInTerminal {
                 TerminalPicker()
-                    .padding(.leading, 50)
+                    .padding(.leading, 56)
                     .disabled(!store.settings.isVisible(function))
             }
         }
     }
+}
 
-    private var isVisible: Binding<Bool> {
+extension SettingsStore {
+    /// Whether `function` appears in the Finder context menu, for a checkbox.
+    func visibility(of function: MenuFunction) -> Binding<Bool> {
         Binding {
-            store.settings.isVisible(function)
+            self.settings.isVisible(function)
         } set: { isVisible in
-            store.update { $0.setVisible(isVisible, for: function) }
+            self.update { $0.setVisible(isVisible, for: function) }
         }
     }
 }

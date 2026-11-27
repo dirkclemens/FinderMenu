@@ -14,7 +14,12 @@ struct ContentView: View {
             Divider()
             extensionStatus
             Divider()
-            FunctionSettingsView()
+            // The list is longer than most screens allow, so it scrolls; the window can be resized.
+            ScrollView {
+                FunctionSettingsView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: 240, idealHeight: 560)
         }
         .padding(24)
         .frame(width: 480)

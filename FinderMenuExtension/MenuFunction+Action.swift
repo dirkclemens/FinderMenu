@@ -5,6 +5,10 @@ extension MenuFunction {
         case .openInTerminal: OpenInTerminalAction()
         case .openOnGitHub: OpenOnGitHubAction()
         case .makeSymbolicLink: MakeSymbolicLinkAction()
+        case .makeExecutable, .removeExecutable: ExecutableAction(function: self)
+        case .ownerReadWrite, .ownerReadOnly, .ownerNoAccess, .groupReadWrite, .groupReadOnly,
+             .groupNoAccess, .everyoneReadWrite, .everyoneReadOnly, .everyoneNoAccess:
+            PermissionAction(function: self)
         case .copyPath: CopyPathAction()
         case .copyName: CopyNameAction()
         case .copyNameWithoutExtension: CopyNameWithoutExtensionAction()
