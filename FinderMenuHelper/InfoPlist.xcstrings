@@ -1,6 +1,32 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FinderMenu"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FinderMenuHelper"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
     "NSAppleEventsUsageDescription" : {
       "comment" : "Shown when macOS asks whether FinderMenu may control Finder, for the New Window functions",
       "extractionState" : "extracted_with_value",
