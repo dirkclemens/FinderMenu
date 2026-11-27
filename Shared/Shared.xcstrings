@@ -100,6 +100,17 @@
         }
       }
     },
+    "Make Symbolic Link" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbolischen Link erstellen"
+          }
+        }
+      }
+    },
     "More Copy Options" : {
       "comment" : "Context menu item that opens a submenu with further copy functions",
       "localizations" : {
@@ -151,6 +162,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bericht.pdf"
+          }
+        }
+      }
+    },
+    "Report.pdf symlink → Report.pdf" : {
+      "comment" : "Example of a new symbolic link and the item it points to; translate “Report” and “symlink” like the app does",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht.pdf Symlink → Bericht.pdf"
           }
         }
       }

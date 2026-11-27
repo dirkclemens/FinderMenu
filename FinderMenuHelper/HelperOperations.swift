@@ -5,8 +5,13 @@ import Foundation
 /// To add a function that changes files, let its action in the extension conform to
 /// `HelperAction` and run the change here, in a `case` for the function.
 enum HelperOperations {
-    static func run(_ request: HelperRequest) throws {
+    /// Runs the request and returns the files and folders that Finder should select afterwards,
+    /// e.g. new links; empty if there is nothing to show.
+    static func run(_ request: HelperRequest) throws -> [URL] {
+        let items = request.paths.map { URL(filePath: $0) }
         switch request.function {
+        case .makeSymbolicLink:
+            return try SymbolicLinks.make(for: items)
         default:
             throw HelperError.unsupported(request.function)
         }

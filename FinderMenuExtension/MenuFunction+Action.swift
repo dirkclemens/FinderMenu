@@ -4,6 +4,7 @@ extension MenuFunction {
         switch self {
         case .openInTerminal: OpenInTerminalAction()
         case .openOnGitHub: OpenOnGitHubAction()
+        case .makeSymbolicLink: MakeSymbolicLinkAction()
         case .copyPath: CopyPathAction()
         case .copyName: CopyNameAction()
         case .copyNameWithoutExtension: CopyNameWithoutExtensionAction()

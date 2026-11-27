@@ -80,7 +80,7 @@ extension FinderSelection {
             return FinderSelection(urls: selectedURLs.isEmpty ? targetedURLs : selectedURLs)
         case .contextualMenuForContainer, .contextualMenuForSidebar:
             // The folder whose window background or sidebar entry was right-clicked.
-            return FinderSelection(urls: targetedURLs)
+            return FinderSelection(urls: targetedURLs, isTargetedFolder: true)
         default:
             return FinderSelection(urls: selectedURLs)
         }

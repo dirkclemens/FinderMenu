@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ symlink" : {
+      "comment" : "Name of a new symbolic link; the placeholder is the name of the item it points to",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Symlink"
+          }
+        }
+      }
+    },
     "FinderMenuHelper can’t run “%@”." : {
       "comment" : "Error message; the placeholder is the name of a function",
       "localizations" : {

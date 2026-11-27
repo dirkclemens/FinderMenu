@@ -15,7 +15,10 @@ enum FinderMenuHelper {
         while let request = HelperRequestQueue.shared.takeNext() {
             logger.info("Running \(request.function.rawValue, privacy: .public) for \(request.paths.count) item(s)")
             do {
-                try HelperOperations.run(request)
+                let results = try HelperOperations.run(request)
+                if !results.isEmpty {
+                    NSWorkspace.shared.activateFileViewerSelecting(results)
+                }
             } catch {
                 logger.error("\(request.function.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
                 ErrorAlert.show(error, for: request.function)

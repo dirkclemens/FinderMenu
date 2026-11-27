@@ -10,6 +10,7 @@ import Foundation
 nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case openInTerminal
     case openOnGitHub
+    case makeSymbolicLink
     case copyPath
     case copyName
     case copyNameWithoutExtension
@@ -25,6 +26,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("Open in Terminal", table: "Shared", comment: "Name of a context menu function in the settings")
         case .openOnGitHub:
             LocalizedStringResource("Open on GitHub", table: "Shared", comment: "Name of a context menu function in the settings; opens the page of the repository on github.com in the browser")
+        case .makeSymbolicLink:
+            LocalizedStringResource("Make Symbolic Link", table: "Shared", comment: "Name of a context menu function in the settings")
         case .copyPath:
             LocalizedStringResource("Copy Path", table: "Shared", comment: "Name of a context menu function in the settings")
         case .copyName:
@@ -47,6 +50,7 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
         switch self {
         case .openInTerminal: "apple.terminal"
         case .openOnGitHub: "chevron.left.forwardslash.chevron.right"
+        case .makeSymbolicLink: "link.badge.plus"
         case .copyPath: "doc.on.clipboard"
         case .copyName: "textformat"
         case .copyNameWithoutExtension: "textformat.abc"
@@ -64,6 +68,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             nil
         case .openOnGitHub:
             LocalizedStringResource("https://github.com/name/Project", table: "Shared", comment: "Example of an opened repository page on github.com; translate the repository name")
+        case .makeSymbolicLink:
+            LocalizedStringResource("Report.pdf symlink → Report.pdf", table: "Shared", comment: "Example of a new symbolic link and the item it points to; translate “Report” and “symlink” like the app does")
         case .copyPath:
             LocalizedStringResource("/Users/name/Documents/Report.pdf", table: "Shared", comment: "Example of a copied path; translate the file name")
         case .copyName:

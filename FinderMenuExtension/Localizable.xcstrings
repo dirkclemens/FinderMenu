@@ -199,6 +199,28 @@
         }
       }
     },
+    "Make %lld Symbolic Links" : {
+      "comment" : "Context menu item, several items selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld symbolische Links erstellen"
+          }
+        }
+      }
+    },
+    "Make Symbolic Link" : {
+      "comment" : "Context menu item, one item selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbolischen Link erstellen"
+          }
+        }
+      }
+    },
     "Open %lld Folders in %@" : {
       "comment" : "Context menu item, several folders selected; the second placeholder is a terminal app such as Terminal or iTerm",
       "localizations" : {

@@ -5,8 +5,13 @@ import UniformTypeIdentifiers
 struct FinderSelection {
     let items: [FinderItem]
 
-    init(urls: [URL]) {
+    /// `true` if the menu belongs to a folder rather than to selected items: the folder of a
+    /// Finder window whose background was right-clicked, or a folder in the sidebar.
+    let isTargetedFolder: Bool
+
+    init(urls: [URL], isTargetedFolder: Bool = false) {
         items = urls.map(FinderItem.init(url:))
+        self.isTargetedFolder = isTargetedFolder
     }
 
     var count: Int { items.count }
@@ -51,11 +56,23 @@ struct FinderItem {
     /// For symbolic links, this is the type of the item they point to.
     let contentType: UTType?
 
+    /// `false` if the item doesn't exist, or if it is a symbolic link whose target doesn't exist.
+    let exists: Bool
+
+    /// `true` if the item lies on a volume that is mounted read-only, such as the system volume
+    /// or a disk image.
+    let isOnReadOnlyVolume: Bool
+
     init(url: URL) {
         self.url = url
         // Only metadata is read here, which the sandbox allows everywhere.
-        let values = try? url.resolvingSymlinksInPath()
-            .resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .contentTypeKey])
+        let resolved = url.resolvingSymlinksInPath()
+        let values = try? resolved.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .contentTypeKey])
+        exists = values != nil
+        // `volumeIsReadOnlyKey` reports the system volume as writable; the mount flags don't.
+        var fileSystem = statfs()
+        isOnReadOnlyVolume = statfs(resolved.path(percentEncoded: false), &fileSystem) == 0
+            && fileSystem.f_flags & UInt32(MNT_RDONLY) != 0
         let isDirectory = values?.isDirectory ?? url.hasDirectoryPath
         isFolder = isDirectory && !(values?.isPackage ?? false)
         contentType = values?.contentType

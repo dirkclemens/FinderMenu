@@ -11,6 +11,8 @@ nonisolated enum MenuLayout {
         .function(.openInTerminal),
         .function(.openOnGitHub),
         .separator,
+        .function(.makeSymbolicLink),
+        .separator,
         .function(.copyPath),
         .function(.copyName),
         .submenu(

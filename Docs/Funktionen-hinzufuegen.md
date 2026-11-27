@@ -110,6 +110,8 @@ Das Hilfsprogramm in `FinderMenuHelper/`:
 Bei einer Datei im Benutzerordner sieht das Menü so aus:
 
 ```text
+Symbolischen Link erstellen
+───────────────────────────────
 Pfad kopieren
 Dateinamen kopieren
 Weitere Kopieroptionen ▸
@@ -125,6 +127,8 @@ Bei einem Ordner im Benutzerordner kommt „In Terminal öffnen“ hinzu, „Dat
 
 ```text
 In Terminal öffnen
+───────────────────────────────
+Symbolischen Link erstellen
 ───────────────────────────────
 Pfad kopieren
 Ordnernamen kopieren
@@ -149,6 +153,7 @@ Im Kontextmenü des Finders anzeigen:
 ☑ In Terminal öffnen
       Ordner öffnen mit: [Terminal ▾]  [Andere App …]
 ☑ Auf GitHub öffnen                    https://github.com/name/Projekt
+☑ Symbolischen Link erstellen          Bericht.pdf Symlink → Bericht.pdf
 ☑ Pfad kopieren                        /Users/name/Documents/Bericht.pdf
 ☑ Dateinamen kopieren                  Bericht.pdf
    Weitere Kopieroptionen ›
@@ -288,6 +293,42 @@ Die Aktion beschreibt, *was* eine Funktion tut. Jede Aktion ist ein `struct`, da
 
 `CopyAction` erweitert `FinderAction` für Funktionen, die Text kopieren. Statt `perform(on:)` implementierst du dort `text(for:)`. Das mitgelieferte `perform(on:)` legt diesen Text mit `Clipboard.copy(_:)` in die Zwischenablage. So bleiben Kopierfunktionen kurz und lassen sich testen, ohne die Zwischenablage anzufassen.
 
+### Funktionen, die Dateien ändern: `HelperAction`
+
+Legt eine Funktion Dateien an oder ändert sie, erfüllt ihre Aktion `HelperAction` (in `FinderMenuExtension/HelperClient.swift`). Sie beschreibt wie jede Aktion, wann sie angeboten wird und wie sie heißt; statt `perform(on:)` nennt sie nur ihre Funktion. Das mitgelieferte `perform(on:)` legt einen Auftrag mit den Pfaden der Auswahl ab und startet FinderMenuHelper. Was der Helper damit macht, steht in einem `case` in `FinderMenuHelper/HelperOperations.swift`. Am Beispiel „Symbolischen Link erstellen“:
+
+```swift
+// FinderMenuExtension/Actions/MakeSymbolicLinkAction.swift
+struct MakeSymbolicLinkAction: HelperAction {
+    let function = MenuFunction.makeSymbolicLink
+
+    func isAvailable(for selection: FinderSelection) -> Bool {
+        !selection.isEmpty && !selection.isTargetedFolder
+            && selection.items.allSatisfy { $0.exists && !$0.isOnReadOnlyVolume && $0.path != "/" }
+    }
+
+    func title(for selection: FinderSelection) -> String {
+        if selection.count == 1 {
+            String(localized: "Make Symbolic Link", comment: "Context menu item, one item selected")
+        } else {
+            String(localized: "Make \(selection.count) Symbolic Links", comment: "Context menu item, several items selected")
+        }
+    }
+}
+
+// FinderMenuHelper/HelperOperations.swift, in run(_:)
+case .makeSymbolicLink:
+    return try SymbolicLinks.make(for: items)
+```
+
+- **`items`:** Die Pfade der Auswahl als `[URL]`.
+- **Rückgabewert:** Dateien und Ordner, die der Finder danach auswählen soll, etwa neue Links; ein leeres Array, wenn es nichts zu zeigen gibt.
+- **`argument(for:)`:** Braucht der Helper mehr als die Pfade, etwa einen Zielordner, liefert die Aktion es hier als Text. Ohne eigene Implementierung ist es `nil`.
+- **Fehler:** Wirft der `case` einen Fehler, zeigt der Helper ihn in einem Dialog (`ErrorAlert`) und schreibt ihn ins Protokoll. Die Meldungen von `FileManager` sind bereits übersetzt und für Menschen formuliert.
+- **Freie Namen:** `FileNames.freeURL(in:name:pathExtension:)` liefert einen Namen, den es im Ordner noch nicht gibt, und nummeriert wie der Finder („Ohne Titel 2.txt“).
+- **Texte des Helpers**, etwa Dateinamen oder Fehlermeldungen, stehen in `FinderMenuHelper/Localizable.xcstrings`.
+- **Warum der Umweg** nötig ist, steht in [Abschnitt 8](#dateien-ändern-nur-über-findermenuhelper).
+
 ### Regeln
 
 - **Schnell bleiben.** `isAvailable(for:)`, `title(for:)` und `image(for:)` laufen bei jedem Rechtsklick, und zwar für jede Funktion. Verwende von den ausgewählten Dateien nur die Angaben aus `FinderItem` (siehe [Abschnitt 4](#4-die-auswahl-finderselection-und-finderitem)): keine Dateiinhalte, kein Netzwerk. Kleine Dateien wie die [Einstellungen](#einstellungen-zwischen-app-und-erweiterung-teilen) oder die Git-Konfiguration eines Repositorys zu lesen ist in Ordnung. Wie das auch bei Tausenden ausgewählten Objekten schnell bleibt, zeigt `OpenOnGitHubAction`.
@@ -344,13 +385,14 @@ Wie jede Aktion braucht sie dazu einen Fall in `MenuFunction`, eine Zuordnung un
 | den Hintergrund eines Finder-Fensters | `.contextualMenuForContainer` | der Ordner, den das Fenster zeigt |
 | einen Eintrag der Seitenleiste | `.contextualMenuForSidebar` | der Ordner dieses Eintrags |
 
-Ein Rechtsklick auf den Fensterhintergrund verhält sich also wie ein Rechtsklick auf den angezeigten Ordner. Die Aktionen erfahren nicht, wohin geklickt wurde. Braucht eine Aktion diese Angabe, lässt sich `FinderSelection` um den `FIMenuKind` erweitern, den `FinderSelection.current(for:)` bereits kennt.
+Ein Rechtsklick auf den Fensterhintergrund verhält sich also wie ein Rechtsklick auf den angezeigten Ordner. Ob die Auswahl aus markierten Objekten besteht oder aus dem Ordner eines Fensters oder Seitenleisteneintrags, sagt `isTargetedFolder`. „Symbolischen Link erstellen“ nutzt das: Ein Link auf den Ordner eines Fensters landete außerhalb des Fensters.
 
 ### `FinderSelection`
 
 | Eigenschaft | Bedeutung |
 |---|---|
 | `items` | Die ausgewählten Objekte als `[FinderItem]` |
+| `isTargetedFolder` | `true`, wenn das Menü zum Ordner eines Fensterhintergrunds oder eines Seitenleisteneintrags gehört statt zu markierten Objekten |
 | `count`, `isEmpty` | Anzahl der Objekte |
 | `singleItem` | Das Objekt, wenn genau eines ausgewählt ist, sonst `nil` |
 | `containsFolders` | Mindestens ein Ordner ist dabei |
@@ -369,6 +411,8 @@ Ein Rechtsklick auf den Fensterhintergrund verhält sich also wie ein Rechtsklic
 | `isFolder` | `true` für Ordner und symbolische Links auf Ordner, `false` für Dateien und Pakete |
 | `contentType` | Der Typ als `UTType?`, z. B. `.pdf`; bei symbolischen Links der Typ des Ziels |
 | `conforms(to:)` | Prüft den Typ einschließlich der Obertypen: Ein JPEG ist auch ein `.image` |
+| `exists` | `false`, wenn das Objekt nicht existiert oder ein symbolischer Link ins Leere zeigt |
+| `isOnReadOnlyVolume` | `true` auf schreibgeschützten Volumes wie dem Systemvolume oder einem Disk-Image. Ermittelt über `statfs`, denn `volumeIsReadOnlyKey` meldet das Systemvolume als beschreibbar |
 
 Dabei gilt:
 
@@ -518,6 +562,8 @@ nonisolated enum MenuLayout {
         .function(.openInTerminal),
         .function(.openOnGitHub),
         .separator,
+        .function(.makeSymbolicLink),
+        .separator,
         .function(.copyPath),
         .function(.copyName),
         .submenu(
@@ -538,7 +584,7 @@ nonisolated enum MenuLayout {
 }
 ```
 
-„In Terminal öffnen“, „Auf GitHub öffnen“ und die beiden meistgenutzten Kopierfunktionen stehen direkt im Kontextmenü, alle weiteren im Untermenü „Weitere Kopieroptionen“. Die Trennlinie nach den beiden Öffnen-Funktionen verschwindet von selbst, wenn beide fehlen, etwa bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
+Oben stehen die Funktionen zum Öffnen, darunter die Funktionen, die Dateien ändern, dann die beiden meistgenutzten Kopierfunktionen; alle weiteren Kopierfunktionen stehen im Untermenü „Weitere Kopieroptionen“. Eine Trennlinie verschwindet von selbst, wenn eine Gruppe leer bleibt, etwa die Funktionen zum Öffnen bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
 
 ### Was automatisch passiert
 
@@ -547,6 +593,8 @@ nonisolated enum MenuLayout {
 - Trennlinien am Anfang und Ende eines Menüs fallen weg, ebenso doppelte Trennlinien. Du kannst Gruppen also großzügig trennen, auch wenn einzelne Funktionen fehlen.
 - Ein Untermenü bleibt ein Untermenü, auch wenn nur ein Eintrag darin übrig bleibt.
 - Die Reihenfolge im Menü und in der App entspricht der Reihenfolge in `entries`.
+
+Die folgenden Varianten zeigen den Aufbau mit einigen Funktionen; `// …` steht für die übrigen. Übernimmst du eine Variante, muss jede Funktion genau einmal darin stehen, sonst fehlt sie im Menü und in der App.
 
 ### Variante A: alle Funktionen in einem Untermenü
 
@@ -561,14 +609,11 @@ static let entries: [MenuEntry] = [
             .function(.openInTerminal),
             .function(.openOnGitHub),
             .separator,
+            .function(.makeSymbolicLink),
+            .separator,
             .function(.copyPath),
             .function(.copyName),
-            .separator,
-            .function(.copyNameWithoutExtension),
-            .function(.copyHomeRelativePath),
-            .function(.copyTerminalPath),
-            .function(.copyChangeDirectoryCommand),
-            .function(.copyMarkdownLink),
+            // …
         ]
     ),
 ]
@@ -578,13 +623,11 @@ Bei einer Datei im Benutzerordner:
 
 ```text
 FinderMenu ▸
+    Symbolischen Link erstellen
+    ───────────────────────────────
     Pfad kopieren
     Dateinamen kopieren
-    ───────────────────────────────
-    Dateinamen ohne Suffix kopieren
-    Pfad mit ~ kopieren
-    Pfad für Terminal kopieren
-    Markdown-Link kopieren
+    …
 ```
 
 „FinderMenu“ ist ein Name. Im String-Katalog trägst du deshalb als deutsche Übersetzung ebenfalls „FinderMenu“ ein oder lässt sie leer; dann erscheint der englische Text.
@@ -593,8 +636,6 @@ FinderMenu ▸
 
 ```swift
 static let entries: [MenuEntry] = [
-    .function(.openOnGitHub),
-    .separator,
     .function(.copyPath),
     .function(.copyName),
     .submenu(
@@ -616,6 +657,7 @@ static let entries: [MenuEntry] = [
             .function(.copyMarkdownLink),
         ]
     ),
+    // …
 ]
 ```
 
@@ -632,6 +674,7 @@ Terminal ▸
 Weitere Kopieroptionen ▸
     Pfad mit ~ kopieren
     Markdown-Link kopieren
+…
 ```
 
 ### Variante C: verschachtelte Untermenüs
@@ -644,8 +687,6 @@ static let entries: [MenuEntry] = [
         LocalizedStringResource("FinderMenu", table: "Shared", comment: "Context menu item that opens a submenu with all FinderMenu functions"),
         symbolName: "contextualmenu.and.cursorarrow",
         entries: [
-            .function(.openOnGitHub),
-            .separator,
             .function(.copyPath),
             .function(.copyName),
             .separator,
@@ -667,6 +708,7 @@ static let entries: [MenuEntry] = [
                     .function(.copyMarkdownLink),
                 ]
             ),
+            // …
         ]
     ),
 ]
@@ -698,6 +740,8 @@ static let entries: [MenuEntry] = [
     .function(.openInTerminal),
     .function(.openOnGitHub),
     .separator,
+    .function(.makeSymbolicLink),
+    .separator,
     .function(.copyPath),
     .function(.copyName),
     .separator,
@@ -706,6 +750,7 @@ static let entries: [MenuEntry] = [
     .function(.copyTerminalPath),
     .function(.copyChangeDirectoryCommand),
     .function(.copyMarkdownLink),
+    // …
 ]
 ```
 
@@ -951,6 +996,7 @@ Projekt
 5. Die neue Funktion in der App aus- und wieder einschalten und prüfen, dass sie im Menü verschwindet und wiederkommt.
 6. „In Terminal öffnen“ mit jeder Terminal-App prüfen, die in der App zur Wahl steht. Beim ersten Ordner in Schreibtisch, Dokumente oder Downloads fragt macOS die Terminal-App eventuell einmal, ob sie darauf zugreifen darf.
 7. „Auf GitHub öffnen“ in einem Repository mit Remote auf github.com prüfen: am Ordner des Repositorys, an einer Datei in einem Unterordner und am Fensterhintergrund. In einem Repository ohne GitHub-Remote und außerhalb von Repositorys darf der Eintrag nicht erscheinen. Liegt das Repository in Schreibtisch, Dokumente oder Downloads, kann macOS beim ersten Rechtsklick fragen, ob FinderMenu auf den Ordner zugreifen darf; ohne Erlaubnis fehlt der Eintrag dort.
+8. „Symbolischen Link erstellen“ an einer Datei, einem Ordner und mehreren Objekten prüfen: Der Link erscheint neben dem Original, ist ausgewählt und öffnet das Original. Beim Fensterhintergrund und in der Seitenleiste darf der Eintrag nicht erscheinen.
 
 ### 10.3 Protokoll lesen
 
@@ -1051,6 +1097,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 |---|---|---|---|---|
 | In Terminal öffnen | `openInTerminal` | `OpenInTerminalAction.swift` | nur Ordner, auch beim Klick auf den Fensterhintergrund oder die Seitenleiste; auch mehrere | Öffnet jeden Ordner in einem neuen Fenster der eingestellten Terminal-App (Standard: Terminal) |
 | Auf GitHub öffnen | `openOnGitHub` | `OpenOnGitHubAction.swift` | alles in einem Git-Repository mit Remote auf github.com, auch beim Klick auf den Fensterhintergrund; auch mehrere | Öffnet die Seite des Repositorys im Standardbrowser, z. B. `https://github.com/name/Projekt`; Objekte aus mehreren Repositorys öffnen je eine Seite |
+| Symbolischen Link erstellen | `makeSymbolicLink` | `MakeSymbolicLinkAction.swift`; erstellt von FinderMenuHelper | markierte Objekte, nicht Fensterhintergrund oder Seitenleiste; nicht auf schreibgeschützten Volumes; auch mehrere | Legt neben jedem Objekt einen Link an, der es über seinen Namen findet, z. B. `Bericht.pdf Symlink` → `Bericht.pdf`, und wählt ihn im Finder aus |
 | Pfad kopieren | `copyPath` | `CopyPathAction.swift` | alles | `/Users/name/Documents/Bericht.pdf` |
 | Dateinamen kopieren | `copyName` | `CopyNameAction.swift` | alles; bei Ordnern „Ordnernamen kopieren“ | `Bericht.pdf` |
 | Dateinamen ohne Suffix kopieren | `copyNameWithoutExtension` | `CopyNameWithoutExtensionAction.swift` | nur Dateien, mindestens eine davon mit Suffix | `Bericht` |
