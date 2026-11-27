@@ -7,7 +7,7 @@ import Foundation
 /// identifies the function in the settings, e.g. when it is switched off, so it must never change.
 ///
 /// Texts use the `Shared` string table (`Shared/Shared.xcstrings`), which both targets include.
-nonisolated enum MenuFunction: String, CaseIterable, Sendable {
+nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case openInTerminal
     case openOnGitHub
     case copyPath

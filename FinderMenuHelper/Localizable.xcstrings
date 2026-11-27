@@ -1,0 +1,28 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "FinderMenuHelper can’t run “%@”." : {
+      "comment" : "Error message; the placeholder is the name of a function",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinderMenuHelper kann „%@“ nicht ausführen."
+          }
+        }
+      }
+    },
+    "“%@” didn’t work." : {
+      "comment" : "Title of an error message; the placeholder is the name of a function",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hat nicht geklappt."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

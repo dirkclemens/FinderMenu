@@ -21,11 +21,12 @@ Diese Anleitung erklärt, wie die Finder-Erweiterung von FinderMenu aufgebaut is
 
 ## 1. Überblick
 
-FinderMenu besteht aus zwei Targets und gemeinsamem Code:
+FinderMenu besteht aus drei Targets und gemeinsamem Code:
 
 - **FinderMenu** ist die App. Sie zeigt an, ob die Erweiterung eingeschaltet ist, und enthält die Einstellungen: welche Funktionen im Kontextmenü erscheinen und welche Terminal-App Ordner öffnet. Für das Kontextmenü muss sie nicht laufen.
 - **FinderMenuExtension** ist eine *Finder-Sync-Erweiterung*. Sie liefert die Menüeinträge und führt sie aus. Sie läuft als eigener Prozess im Hintergrund, nicht im Finder selbst. Stürzt sie ab, bleibt der Finder davon unberührt.
-- **`Shared/`** gehört zu beiden Targets. Dort steht, welche Funktionen es gibt und wie das Menü aufgebaut ist, damit App und Erweiterung dieselbe Liste verwenden.
+- **FinderMenuHelper** ist ein Hilfsprogramm ohne Dock-Symbol in `FinderMenu.app/Contents/Helpers`. Es führt die Funktionen aus, die Dateien ändern, denn in der Sandbox der Erweiterung geht das nicht sinnvoll (siehe [Abschnitt 8](#dateien-ändern-nur-über-findermenuhelper)). Die Erweiterung startet es für jeden Auftrag; danach beendet es sich wieder.
+- **`Shared/`** gehört zu allen drei Targets. Dort steht, welche Funktionen es gibt, wie das Menü aufgebaut ist und wie Aufträge an FinderMenuHelper aussehen. So verwenden alle dieselbe Liste.
 
 ### Die Bausteine einer Funktion
 
@@ -47,13 +48,13 @@ Die App braucht für neue Funktionen keine Änderung: Ihre Liste mit den Kästch
 3. `FinderSelection.current(for:)` ermittelt die betroffenen Dateien und Ordner (siehe [Abschnitt 4](#4-die-auswahl-finderselection-und-finderitem)), und die Erweiterung liest die Einstellungen.
 4. `MenuBuilder` geht `MenuLayout.entries` durch. Funktionen, die in der App ausgeschaltet sind, fallen weg. Für alle anderen holt er die Aktion (`function.action`). Sie entscheidet mit `isAvailable(for:)`, ob sie für diese Auswahl angeboten wird, und liefert mit `title(for:)` ihren Menütext. Leere Untermenüs und überflüssige Trennlinien fallen weg.
 5. Der Finder zeigt eine **Kopie** dieses Menüs an.
-6. Wählst du einen Eintrag, ruft der Finder `runAction(_:)` der Erweiterung auf. Am Tag des Eintrags erkennt die Erweiterung die Funktion. Sie ermittelt die Auswahl erneut und ruft `perform(on:)` der zugehörigen Aktion auf.
+6. Wählst du einen Eintrag, ruft der Finder `runAction(_:)` der Erweiterung auf. Am Tag des Eintrags erkennt die Erweiterung die Funktion. Sie ermittelt die Auswahl erneut und ruft `perform(on:)` der zugehörigen Aktion auf. Ändert die Funktion Dateien, legt `perform(on:)` dafür einen Auftrag ab und startet FinderMenuHelper, der ihn ausführt.
 
 > **Warum Tags?** In der Kopie, die der Finder anzeigt, bleiben nur einfache Eigenschaften der Menüeinträge erhalten: Titel, Symbol, Tag, Aktion und Untermenüs. `representedObject` und `target` gehen verloren. `MenuItemTag` speichert deshalb im Tag, welche Funktion gemeint ist und in welcher Art von Menü sie gewählt wurde: `(Position in MenuFunction.allCases + 1) × 10 + FIMenuKind`. Die Tags werden bei jedem Rechtsklick neu berechnet. Du kannst Funktionen also beliebig umsortieren und gruppieren und musst für neue Funktionen weder `MenuBuilder` noch `FinderSyncExtension` anfassen.
 
 ### Dateien
 
-Gemeinsamer Code in `Shared/` (gehört zu beiden Targets):
+Gemeinsamer Code in `Shared/` (gehört zu allen drei Targets):
 
 | Datei | Aufgabe |
 |---|---|
@@ -62,6 +63,7 @@ Gemeinsamer Code in `Shared/` (gehört zu beiden Targets):
 | `MenuEntry.swift` | Bausteine des Menüs: Funktion, Untermenü, Trennlinie |
 | `SharedSettings.swift` | Einstellungen, die die App schreibt und die Erweiterung liest |
 | `TerminalApp.swift` | Bekannte Terminal-Apps, ihr Name und Symbol und die eingestellte App |
+| `HelperRequest.swift` | Ein Auftrag an FinderMenuHelper (`HelperRequest`) und die Warteschlange, über die die Erweiterung ihn übergibt (`HelperRequestQueue`) |
 | `HomeDirectory.swift` | Der echte Benutzerordner (siehe [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)) und die Abkürzung mit `~` |
 | `Shared.xcstrings` | Namen und Beispiele der Funktionen und Titel der Untermenüs, Englisch und Deutsch |
 
@@ -73,6 +75,7 @@ Die Erweiterung in `FinderMenuExtension/`:
 | `MenuFunction+Action.swift` | Ordnet jeder Funktion ihre Aktion zu |
 | `MenuBuilder.swift` | Baut aus dem Layout das Menü für die aktuelle Auswahl; enthält `MenuItemTag` |
 | `FinderAction.swift` | Die Protokolle `FinderAction` und `CopyAction` |
+| `HelperClient.swift` | Das Protokoll `HelperAction` für Funktionen, die Dateien ändern, und das Starten von FinderMenuHelper |
 | `FinderSelection.swift` | Die Auswahl (`FinderSelection`) und ein einzelnes Objekt daraus (`FinderItem`) |
 | `Clipboard.swift` | Schreibt Text in die Zwischenablage |
 | `Shell.swift` | Setzt Pfade für zsh und bash in Anführungszeichen |
@@ -92,6 +95,15 @@ Die App in `FinderMenu/`:
 | `SettingsStore.swift` | Hält die Einstellungen für die Oberfläche und speichert jede Änderung sofort |
 | `Localizable.xcstrings` | Texte der App |
 | `FinderMenu.entitlements` | Schreibrecht für den Einstellungsordner |
+
+Das Hilfsprogramm in `FinderMenuHelper/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `FinderMenuHelper.swift` | Einstiegspunkt: arbeitet die wartenden Aufträge ab und beendet sich |
+| `HelperOperations.swift` | Führt einen Auftrag aus: der Teil einer Funktion, der Dateien ändert |
+| `ErrorAlert.swift` | Meldet einen Fehler in einem Dialog |
+| `Localizable.xcstrings` | Texte des Hilfsprogramms auf Englisch und Deutsch |
 
 ### Das Menü im Finder
 
@@ -280,10 +292,10 @@ Die Aktion beschreibt, *was* eine Funktion tut. Jede Aktion ist ein `struct`, da
 
 - **Schnell bleiben.** `isAvailable(for:)`, `title(for:)` und `image(for:)` laufen bei jedem Rechtsklick, und zwar für jede Funktion. Verwende von den ausgewählten Dateien nur die Angaben aus `FinderItem` (siehe [Abschnitt 4](#4-die-auswahl-finderselection-und-finderitem)): keine Dateiinhalte, kein Netzwerk. Kleine Dateien wie die [Einstellungen](#einstellungen-zwischen-app-und-erweiterung-teilen) oder die Git-Konfiguration eines Repositorys zu lesen ist in Ordnung. Wie das auch bei Tausenden ausgewählten Objekten schnell bleibt, zeigt `OpenOnGitHubAction`.
 - **Keinen Zustand speichern.** Aktionen werden bei Bedarf neu angelegt und dürfen sich nichts merken; das Protokoll verlangt deshalb `Sendable`. Konstanten sind in Ordnung, veränderliche Eigenschaften nicht.
-- **Keine Fenster.** Die Erweiterung hat keine eigene Oberfläche. Funktionen arbeiten still, und das Ergebnis landet zum Beispiel in der Zwischenablage oder in einer anderen App.
+- **Keine Fenster.** Die Erweiterung hat keine eigene Oberfläche. Funktionen arbeiten still, und das Ergebnis landet zum Beispiel in der Zwischenablage oder in einer anderen App. Nur FinderMenuHelper meldet Fehler in einem Dialog.
 - **Längere Arbeit auslagern.** `perform(on:)` bekommt die Auswahl als Wert, der auch später gültig bleibt. Dauert eine Funktion länger, verlagere die Arbeit mit `Task.detached { … }` in den Hintergrund, damit die Erweiterung weiter auf Rechtsklicks reagiert.
 - **Probleme protokollieren**, statt sie zu verschlucken, mit `Logger` (siehe [Abschnitt 10.3](#103-protokoll-lesen)).
-- **Sandbox beachten.** Was eine Funktion darf und was nicht, steht in [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist).
+- **Sandbox beachten.** Was eine Funktion darf und was nicht, steht in [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist). Dateien ändert die Erweiterung nie selbst, sondern über FinderMenuHelper.
 
 ### Beispiel: eine Aktion, die nicht kopiert
 
@@ -742,15 +754,35 @@ Braucht eine andere Funktion eigene Einstellungen, ergänze dort einen weiteren 
 
 Finder-Sync-Erweiterungen müssen in der App Sandbox laufen. Die Erweiterung darf deshalb weniger als ein normales Programm. Ohne zusätzliche Berechtigung darf sie nur ihren eigenen Container und allgemein lesbare Systemorte lesen; Dokumente im Benutzerordner gehören nicht dazu.
 
-| Ohne Weiteres möglich | Nur mit zusätzlicher Berechtigung |
-|---|---|
-| Metadaten lesen: Typ, Ordner oder Datei, Größe, Datumsangaben | Dateiinhalte lesen, z. B. für Prüfsummen, Bildgrößen oder Textauszüge |
-| Pfade und Namen verarbeiten | Dateien anlegen, umbenennen, verschieben oder löschen |
-| Text in die Zwischenablage schreiben | Ordnerinhalte auflisten |
-| Webseiten im Browser öffnen | Dateien oder Ordner in anderen Apps öffnen, z. B. einen Ordner im Terminal |
-| | Andere Apps per AppleScript steuern |
+| Ohne Weiteres möglich | Mit zusätzlicher Berechtigung | Nur über FinderMenuHelper |
+|---|---|---|
+| Metadaten lesen: Typ, Ordner oder Datei, Größe, Datumsangaben | Dateiinhalte lesen, z. B. für Prüfsummen, Bildgrößen oder Textauszüge | Dateien anlegen, kopieren, verschieben, umbenennen oder löschen |
+| Pfade und Namen verarbeiten | Ordnerinhalte auflisten | Berechtigungen ändern |
+| Text in die Zwischenablage schreiben | Dateien oder Ordner in anderen Apps öffnen, z. B. einen Ordner im Terminal | Symbolische Links anlegen |
+| Webseiten im Browser öffnen | Andere Apps per AppleScript steuern | |
 
 Die Kopierfunktionen kommen ohne zusätzliche Berechtigung aus. „In Terminal öffnen“ braucht dagegen Lesezugriff auf die Ordner: Der Finder gibt der Erweiterung keinen Zugriff auf die ausgewählten Objekte, und ohne Zugriff verweigert macOS, einen Ordner an eine andere App weiterzureichen. Die Erweiterung hat deshalb eine Ausnahme für Lesezugriff auf alle Dateien (siehe unten). Dieselbe Ausnahme braucht „Auf GitHub öffnen“, um die Datei `.git/config` des Repositorys zu lesen; die Webseite selbst darf jede Erweiterung öffnen.
+
+### Dateien ändern: nur über FinderMenuHelper
+
+Mit einer Ausnahme könnte die Erweiterung auch Schreibzugriff bekommen. Das hilft aber nicht: macOS versieht jede Datei, die ein Prozess in der Sandbox anlegt oder ändert, mit dem Attribut `com.apple.quarantine` (Wert `0086;…`). Ein Test mit einem Programm in derselben Sandbox ergab:
+
+| Aktion des Programms in der Sandbox | Ergebnis |
+|---|---|
+| Datei anlegen, kopieren, umbenennen oder ihre Berechtigungen ändern (`chmod`) | Die Datei bekommt die Quarantäne |
+| Datei nur lesen | Keine Änderung |
+| Quarantäne entfernen (`removexattr`) | Verweigert |
+| `LSFileQuarantineEnabled = NO` in der Info.plist | Wirkungslos |
+
+Ein so markiertes Skript verweigert das Terminal mit „operation not permitted“, und eine so markierte App blockiert Gatekeeper. Ein „Ausführbar machen“ in der Erweiterung würde ein Skript also gerade unbrauchbar machen.
+
+Die Erweiterung ändert deshalb keine Dateien. Sie behält nur Lesezugriff und übergibt Änderungen an FinderMenuHelper:
+
+1. **Auftrag ablegen.** Die Aktion (`HelperAction`) schreibt einen Auftrag (`HelperRequest`) als Datei in den Container der Erweiterung, `~/Library/Containers/de.adcore.FinderMenu.FinderMenuExtension/Data/Library/Application Support/Requests`. Dort darf sie schreiben.
+2. **Helper starten.** `HelperClient` startet `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app` über `NSWorkspace`. LaunchServices startet ihn als eigenständiges Programm: Er läuft nicht in der Sandbox der Erweiterung, und seine Dateien bleiben ohne Quarantäne. Startargumente reicht macOS aus der Sandbox nicht weiter, deshalb der Weg über eine Datei.
+3. **Auftrag ausführen.** Der Helper nimmt die Aufträge der Reihe nach und benennt jeden vorher um, damit ihn kein zweiter Helper ausführt. Dann führt er ihn aus und beendet sich. Aufträge, die älter als 60 Sekunden sind, verwirft er, etwa nach einem fehlgeschlagenen Start.
+
+Der Helper hat die Rechte des angemeldeten Benutzers, nicht mehr. Aufträge ablegen kann nur, wer in den Container der Erweiterung schreiben darf: die Erweiterung selbst und Programme ohne Sandbox, die die Dateien ohnehin direkt ändern könnten.
 
 ### Falle: der Benutzerordner
 
@@ -771,10 +803,12 @@ Zusätzliche Rechte heißen *Temporary Exceptions* und stehen in den `.entitleme
 | `FinderMenuExtension/FinderMenuExtension.entitlements` | Lesezugriff auf alle Dateien (`absolute-path.read-only` mit `/`), für „In Terminal öffnen“, für die Git-Konfiguration bei „Auf GitHub öffnen“ und zum Lesen der Einstellungen |
 | `FinderMenu/FinderMenu.entitlements` | Schreibzugriff auf `~/Library/Application Support/de.adcore.FinderMenu/`, für die Einstellungen |
 
-Braucht eine Aktion mehr, etwa Schreibzugriff, ergänze den passenden Schlüssel in der Datei der Erweiterung:
+FinderMenuHelper hat keine `.entitlements`-Datei und keine Sandbox.
+
+Braucht eine Aktion mehr, etwa Lesezugriff auf weitere Orte, ergänze den passenden Schlüssel in der Datei der Erweiterung. Schreibzugriff ist zwar ebenso möglich, wegen der Quarantäne aber nicht sinnvoll; Änderungen gehören in FinderMenuHelper.
 
 ```xml
-<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
 <array>
     <string>/Projekte/</string>
 </array>
@@ -931,6 +965,8 @@ log stream --level info --predicate 'subsystem == "de.adcore.FinderMenu"'
 … Running copyPath for 1 item(s)
 ```
 
+FinderMenuHelper schreibt unter demselben Subsystem mit der Kategorie `Helper`, welche Aufträge er ausführt und woran sie scheitern. Verworfene Aufträge meldet `HelperRequestQueue`, Startprobleme `HelperClient`.
+
 Eigene Meldungen schreibst du mit einem `Logger`:
 
 ```swift
@@ -949,7 +985,7 @@ Nach dem ersten Rechtsklick läuft der Prozess `FinderMenuExtension`. In Xcode h
 
 ### 10.5 Registrierung prüfen
 
-Jede Kopie der App meldet ihre Erweiterung bei macOS an: beim ersten Start, aber auch schon beim Bauen, denn Xcode und `xcodebuild` registrieren jede gebaute App bei LaunchServices (Build-Schritt *RegisterWithLaunchServices*). Welche Kopie aktiv ist, zeigt:
+Jede Kopie der App meldet ihre Erweiterung bei macOS an: beim ersten Start, aber auch schon beim Bauen, denn Xcode und `xcodebuild` registrieren jede gebaute App bei LaunchServices (Build-Schritt *RegisterWithLaunchServices*), auch FinderMenuHelper. Welche Kopie aktiv ist, zeigt:
 
 ```sh
 pluginkit -m -v -i de.adcore.FinderMenu.FinderMenuExtension
@@ -965,8 +1001,11 @@ Liegen mehrere herum, etwa aus verschiedenen DerivedData-Ordnern, aus einem Rele
 
 ```sh
 pluginkit -r <Pfad>/FinderMenu.app/Contents/PlugIns/FinderMenuExtension.appex
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u <Pfad>/FinderMenu.app/Contents/Helpers/FinderMenuHelper.app
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u <Pfad>/FinderMenu.app
 ```
+
+Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app im Produktordner; melde auch diese Kopie ab.
 
 ### 10.6 Häufige Probleme
 
@@ -980,6 +1019,7 @@ pluginkit -r <Pfad>/FinderMenu.app/Contents/PlugIns/FinderMenuExtension.appex
 | Funktion tut nichts | Protokoll prüfen ([Abschnitt 10.3](#103-protokoll-lesen)); häufig verweigert die Sandbox den Zugriff ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). |
 | Text erscheint auf Englisch | Die Übersetzung fehlt im richtigen Katalog (siehe [Abschnitt 9](#9-übersetzung)). |
 | „In Terminal öffnen“ tut nichts | Im Protokoll steht dann „Could not open … folder(s) with …“. Meist fehlt der Lesezugriff: Entitlements der Erweiterung mit `codesign` prüfen ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). Öffnet die App das Fenster, aber nicht im Ordner, unterstützt sie keine übergebenen Ordner; dann eine andere Terminal-App wählen. |
+| Funktion, die Dateien ändert, tut nichts | Im Protokoll nach „Could not start FinderMenuHelper“ oder „Dropped the outdated request“ suchen ([Abschnitt 10.3](#103-protokoll-lesen)). Fehlt `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app`, ist das Target FinderMenuHelper nicht eingebettet (Kopierphase „Embed Helper“ des Targets FinderMenu). |
 | „Auf GitHub öffnen“ fehlt | Das Repository hat keinen Remote auf github.com (prüfen mit `git remote -v`), der Remote verwendet einen SSH-Alias aus `~/.ssh/config` oder einen GitHub-Enterprise-Server, oder ein Objekt der Auswahl liegt außerhalb des Repositorys (siehe [Abschnitt 12](#wie-auf-github-öffnen-das-repository-findet)). |
 | Einstellung wird nicht übernommen | Zeigt die App beim Ändern einen Fehler, fehlt ihr Schreibzugriff auf den Einstellungsordner. Sonst prüfen, was in `~/Library/Application Support/de.adcore.FinderMenu/Settings.plist` steht. |
 | Menü zeigt einen alten Stand | Eine andere Kopie der App ist angemeldet ([Abschnitt 10.5](#105-registrierung-prüfen)). |
@@ -989,7 +1029,8 @@ pluginkit -r <Pfad>/FinderMenu.app/Contents/PlugIns/FinderMenuExtension.appex
 ## 11. Checkliste für neue Funktionen
 
 - [ ] Fall in `Shared/MenuFunction.swift` mit `name`, `symbolName` und `example`; Texte mit `table: "Shared"`
-- [ ] Aktion in `FinderMenuExtension/Actions/`: ein `struct`, das `CopyAction` (Text kopieren) oder `FinderAction` (alles andere) erfüllt
+- [ ] Aktion in `FinderMenuExtension/Actions/`: ein `struct`, das `CopyAction` (Text kopieren), `HelperAction` (Dateien ändern) oder `FinderAction` (alles andere) erfüllt
+- [ ] Ändert die Funktion Dateien: ein `case` in `FinderMenuHelper/HelperOperations.swift` führt die Änderung aus, Texte in `FinderMenuHelper/Localizable.xcstrings`
 - [ ] Alle verwendeten Module importiert (`Foundation`, `AppKit`, `UniformTypeIdentifiers` …)
 - [ ] `isAvailable(for:)` beschränkt die Funktion auf passende Auswahlen und bleibt schnell
 - [ ] `title(for:)` mit Ein- und Mehrzahl, englischem Text und Kommentar
