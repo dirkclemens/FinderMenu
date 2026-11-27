@@ -243,6 +243,61 @@
         }
       }
     },
+    "New Empty File" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue leere Datei"
+          }
+        }
+      }
+    },
+    "New File" : {
+      "comment" : "Context menu item that opens a submenu with kinds of files to create",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Datei"
+          }
+        }
+      }
+    },
+    "New Markdown File" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Markdown-Datei"
+          }
+        }
+      }
+    },
+    "New Shell Script" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Shell-Skript"
+          }
+        }
+      }
+    },
+    "New Text File" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Textdatei"
+          }
+        }
+      }
+    },
     "Open in Terminal" : {
       "comment" : "Name of a context menu function in the settings",
       "localizations" : {
@@ -349,6 +404,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bericht.pdf Symlink → Bericht.pdf"
+          }
+        }
+      }
+    },
+    "Untitled" : {
+      "comment" : "Example of the name of a new file without extension; translate “Untitled” like TextEdit does",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Titel"
+          }
+        }
+      }
+    },
+    "Untitled.md" : {
+      "comment" : "Example of the name of a new Markdown file; translate “Untitled” like TextEdit does",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Titel.md"
+          }
+        }
+      }
+    },
+    "Untitled.sh (executable)" : {
+      "comment" : "Example of the name of a new shell script; translate “Untitled” like TextEdit does",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Titel.sh (ausführbar)"
+          }
+        }
+      }
+    },
+    "Untitled.txt" : {
+      "comment" : "Example of the name of a new text file; translate “Untitled” like TextEdit does",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Titel.txt"
           }
         }
       }

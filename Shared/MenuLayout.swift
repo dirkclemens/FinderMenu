@@ -11,6 +11,16 @@ nonisolated enum MenuLayout {
         .function(.openInTerminal),
         .function(.openOnGitHub),
         .separator,
+        .submenu(
+            LocalizedStringResource("New File", table: "Shared", comment: "Context menu item that opens a submenu with kinds of files to create"),
+            symbolName: "doc.badge.plus",
+            entries: [
+                .function(.newTextFile),
+                .function(.newMarkdownFile),
+                .function(.newShellScript),
+                .function(.newEmptyFile),
+            ]
+        ),
         .function(.makeSymbolicLink),
         .submenu(
             LocalizedStringResource("Permissions", table: "Shared", comment: "Context menu item that opens a submenu with functions that change permissions"),

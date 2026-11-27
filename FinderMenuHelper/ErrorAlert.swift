@@ -12,15 +12,19 @@ enum ErrorAlert {
         alert.alertStyle = .warning
         alert.messageText = String(localized: "“\(String(localized: function.name))” didn’t work.", comment: "Title of an error message; the placeholder is the name of a function")
         alert.informativeText = error.localizedDescription
-        alert.icon = NSWorkspace.shared.icon(forFile: mainApplicationURL.path(percentEncoded: false))
+        alert.icon = MainApplication.icon
         alert.runModal()
     }
+}
 
-    /// `FinderMenu.app`, which contains the helper in `Contents/Helpers`.
-    private static var mainApplicationURL: URL {
-        Bundle.main.bundleURL
+/// `FinderMenu.app`, which contains the helper in `Contents/Helpers`.
+enum MainApplication {
+    /// The app's icon, for the helper's dialogs.
+    @MainActor static var icon: NSImage {
+        let url = Bundle.main.bundleURL
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+        return NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))
     }
 }

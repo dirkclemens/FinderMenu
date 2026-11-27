@@ -105,8 +105,10 @@ Das Hilfsprogramm in `FinderMenuHelper/`:
 | `HelperOperations.swift` | Führt einen Auftrag aus: der Teil einer Funktion, der Dateien ändert |
 | `SymbolicLinks.swift` | Legt die Links von „Symbolischen Link erstellen“ an |
 | `PermissionChanges.swift` | Ändert die Rechte für das Untermenü „Berechtigungen“ |
+| `NewFiles.swift` | Vorlagen und Anlegen der Dateien von „Neue Datei“ |
+| `NameDialog.swift` | Fragt nach dem Namen einer neuen Datei |
 | `FileNames.swift` | Freie Namen für neue Dateien, nummeriert wie im Finder |
-| `ErrorAlert.swift` | Meldet einen Fehler in einem Dialog |
+| `ErrorAlert.swift` | Meldet einen Fehler in einem Dialog; `MainApplication.icon` liefert das App-Symbol für die Dialoge |
 | `Localizable.xcstrings` | Texte des Hilfsprogramms auf Englisch und Deutsch |
 
 ### Das Menü im Finder
@@ -141,6 +143,11 @@ Bei einem Ordner im Benutzerordner kommt „In Terminal öffnen“ hinzu, „Dat
 ```text
 In Terminal öffnen
 ───────────────────────────────
+Neue Datei ▸
+    Textdatei …
+    Markdown-Datei …
+    Shell-Skript …
+    Leere Datei …
 Symbolischen Link erstellen
 Berechtigungen ▸
 ───────────────────────────────
@@ -154,7 +161,7 @@ Weitere Kopieroptionen ▸
     Markdown-Link kopieren
 ```
 
-Im Untermenü „Berechtigungen“ zeigt ein gefüllter Kreis, welche Rechte die Auswahl bereits hat; „Ausführbar machen“ fehlt bei Ordnern. Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
+„Neue Datei“ fragt nach dem Namen, legt die Datei im Ordner an und wählt sie im Finder aus; es erscheint bei genau einem Ordner, in den du schreiben darfst, auch beim Fensterhintergrund. Im Untermenü „Berechtigungen“ zeigt ein gefüllter Kreis, welche Rechte die Auswahl bereits hat; „Ausführbar machen“ fehlt bei Ordnern. Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
 
 Liegt das Objekt in einem Git-Repository mit Remote auf github.com, steht unter „In Terminal öffnen“ außerdem der Eintrag `„name/Projekt“ auf GitHub öffnen` mit dem Symbol des Standardbrowsers. Das gilt für den Ordner des Repositorys, für alles darin und für den Fensterhintergrund.
 
@@ -167,6 +174,10 @@ Im Kontextmenü des Finders anzeigen:
 ☑ In Terminal öffnen
       Ordner öffnen mit: [Terminal ▾]  [Andere App …]
 ☑ Auf GitHub öffnen                    https://github.com/name/Projekt
+☑ Neue Datei ›
+     ☑ Neue Textdatei                     Ohne Titel.txt
+     ☑ Neue Markdown-Datei                Ohne Titel.md
+     …
 ☑ Symbolischen Link erstellen          Bericht.pdf Symlink → Bericht.pdf
 ☑ Berechtigungen ›
      ☑ Ausführbar machen (chmod +x)       chmod +x Skript.sh
@@ -347,6 +358,7 @@ case .makeSymbolicLink:
 - **Fehler:** Wirft der `case` einen Fehler, zeigt der Helper ihn in einem Dialog (`ErrorAlert`) und schreibt ihn ins Protokoll. Die Meldungen von `FileManager` sind bereits übersetzt und für Menschen formuliert.
 - **Freie Namen:** `FileNames.freeURL(in:name:pathExtension:)` liefert einen Namen, den es im Ordner noch nicht gibt, und nummeriert wie der Finder („Ohne Titel 2.txt“).
 - **Texte des Helpers**, etwa Dateinamen oder Fehlermeldungen, stehen in `FinderMenuHelper/Localizable.xcstrings`.
+- **Dialoge:** Fragt der Helper etwas, etwa nach einem Namen, liefert die Aktion `activatesHelper = true`. Dann holt macOS den Helper beim Start nach vorn, sonst startet er im Hintergrund. `NewFileAction` und `NameDialog` zeigen, wie das geht; im `case` kommt der Dialog über den Parameter `askName` von `run(_:askName:)`, den Tests durch eine feste Antwort ersetzen.
 - **Zustand zeigen:** Häkchen (`state`) gehen in der Kopie des Menüs verloren, die der Finder anzeigt. `PermissionAction` zeigt den Zustand deshalb über `image(for:)`: ein gefüllter Kreis für die Rechte, die alle ausgewählten Objekte schon haben, sonst ein leerer.
 - **Warum der Umweg** nötig ist, steht in [Abschnitt 8](#dateien-ändern-nur-über-findermenuhelper).
 
@@ -435,6 +447,7 @@ Ein Rechtsklick auf den Fensterhintergrund verhält sich also wie ein Rechtsklic
 | `exists` | `false`, wenn das Objekt nicht existiert oder ein symbolischer Link ins Leere zeigt |
 | `isDirectory` | `true` für Ordner und Pakete; anders als `isFolder` zählen Apps hier als Ordner, denn auf der Festplatte sind sie welche |
 | `permissions` | Die POSIX-Rechte, z. B. `0o644`; bei symbolischen Links die des Ziels; `nil`, wenn das Objekt nicht existiert |
+| `isWritable` | `true`, wenn der Benutzer das Objekt ändern darf, bei Ordnern: darin anlegen. Berechnet aus Eigentümer, Gruppe und POSIX-Rechten, weil `access(2)` in der Sandbox ohnehin „nein“ sagt; ACLs zählen nicht |
 | `isOwnedByCurrentUser` | `true`, wenn das Objekt dem angemeldeten Benutzer gehört, der deshalb seine Rechte ändern darf |
 | `isOnReadOnlyVolume` | `true` auf schreibgeschützten Volumes wie dem Systemvolume oder einem Disk-Image. Ermittelt über `statfs`, denn `volumeIsReadOnlyKey` meldet das Systemvolume als beschreibbar |
 
@@ -586,6 +599,16 @@ nonisolated enum MenuLayout {
         .function(.openInTerminal),
         .function(.openOnGitHub),
         .separator,
+        .submenu(
+            LocalizedStringResource("New File", table: "Shared", comment: "Context menu item that opens a submenu with kinds of files to create"),
+            symbolName: "doc.badge.plus",
+            entries: [
+                .function(.newTextFile),
+                .function(.newMarkdownFile),
+                .function(.newShellScript),
+                .function(.newEmptyFile),
+            ]
+        ),
         .function(.makeSymbolicLink),
         .submenu(
             LocalizedStringResource("Permissions", table: "Shared", comment: "Context menu item that opens a submenu with functions that change permissions"),
@@ -644,7 +667,7 @@ nonisolated enum MenuLayout {
 }
 ```
 
-Oben stehen die Funktionen zum Öffnen, darunter die Funktionen, die Dateien ändern, mit dem Untermenü „Berechtigungen“ und seinen drei Untermenüs für Eigentümer, Gruppe und alle anderen, dann die beiden meistgenutzten Kopierfunktionen; alle weiteren Kopierfunktionen stehen im Untermenü „Weitere Kopieroptionen“. Eine Trennlinie verschwindet von selbst, wenn eine Gruppe leer bleibt, etwa die Funktionen zum Öffnen bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
+Oben stehen die Funktionen zum Öffnen, darunter die Funktionen, die Dateien anlegen oder ändern: das Untermenü „Neue Datei“, der symbolische Link und das Untermenü „Berechtigungen“ und seinen drei Untermenüs für Eigentümer, Gruppe und alle anderen, dann die beiden meistgenutzten Kopierfunktionen; alle weiteren Kopierfunktionen stehen im Untermenü „Weitere Kopieroptionen“. Eine Trennlinie verschwindet von selbst, wenn eine Gruppe leer bleibt, etwa die Funktionen zum Öffnen bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
 
 ### Was automatisch passiert
 
@@ -1060,6 +1083,7 @@ Projekt
 7. „Auf GitHub öffnen“ in einem Repository mit Remote auf github.com prüfen: am Ordner des Repositorys, an einer Datei in einem Unterordner und am Fensterhintergrund. In einem Repository ohne GitHub-Remote und außerhalb von Repositorys darf der Eintrag nicht erscheinen. Liegt das Repository in Schreibtisch, Dokumente oder Downloads, kann macOS beim ersten Rechtsklick fragen, ob FinderMenu auf den Ordner zugreifen darf; ohne Erlaubnis fehlt der Eintrag dort.
 8. „Symbolischen Link erstellen“ an einer Datei, einem Ordner und mehreren Objekten prüfen: Der Link erscheint neben dem Original, ist ausgewählt und öffnet das Original. Beim Fensterhintergrund und in der Seitenleiste darf der Eintrag nicht erscheinen.
 9. „Berechtigungen“ prüfen: Bei einem Skript erscheint „Ausführbar machen“, danach läuft es im Terminal (`./skript.sh`), und das Menü bietet „Nicht mehr ausführbar“ an. Bei Ordnern fehlen beide. Die Kreise zeigen den aktuellen Stand (vergleiche mit `ls -l` oder dem Informationsfenster des Finders). Bei Dateien anderer Benutzer, etwa in `/Applications`, fehlt das Untermenü.
+10. „Neue Datei“ im Fensterhintergrund und an einem markierten Ordner prüfen: Der Dialog kommt nach vorn und schlägt „Ohne Titel.txt“ vor, der Name ohne Endung ist markiert. Die neue Datei ist danach ausgewählt; ein Shell-Skript läuft sofort (`./Ohne\ Titel.sh`). Ein vergebener Name meldet einen Fehler, statt die Datei zu überschreiben. Bei Dateien und in `/System` fehlt das Untermenü.
 
 ### 10.3 Protokoll lesen
 
@@ -1160,6 +1184,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 |---|---|---|---|---|
 | In Terminal öffnen | `openInTerminal` | `OpenInTerminalAction.swift` | nur Ordner, auch beim Klick auf den Fensterhintergrund oder die Seitenleiste; auch mehrere | Öffnet jeden Ordner in einem neuen Fenster der eingestellten Terminal-App (Standard: Terminal) |
 | Auf GitHub öffnen | `openOnGitHub` | `OpenOnGitHubAction.swift` | alles in einem Git-Repository mit Remote auf github.com, auch beim Klick auf den Fensterhintergrund; auch mehrere | Öffnet die Seite des Repositorys im Standardbrowser, z. B. `https://github.com/name/Projekt`; Objekte aus mehreren Repositorys öffnen je eine Seite |
+| Neue Datei: Textdatei, Markdown-Datei, Shell-Skript, Leere Datei | `newTextFile`, `newMarkdownFile`, `newShellScript`, `newEmptyFile` | `NewFileAction.swift`; angelegt von FinderMenuHelper | genau ein Ordner, in den der Benutzer schreiben darf, auch Fensterhintergrund und Seitenleiste | Fragt nach dem Namen (Vorschlag „Ohne Titel.txt“), legt die Datei leer an, wählt sie im Finder aus; das Shell-Skript beginnt mit `#!/bin/zsh` und ist ausführbar |
 | Symbolischen Link erstellen | `makeSymbolicLink` | `MakeSymbolicLinkAction.swift`; erstellt von FinderMenuHelper | markierte Objekte, nicht Fensterhintergrund oder Seitenleiste; nicht auf schreibgeschützten Volumes; auch mehrere | Legt neben jedem Objekt einen Link an, der es über seinen Namen findet, z. B. `Bericht.pdf Symlink` → `Bericht.pdf`, und wählt ihn im Finder aus |
 | Ausführbar machen (chmod +x) | `makeExecutable` | `PermissionAction.swift` (`ExecutableAction`); geändert von FinderMenuHelper | eigene Dateien auf beschreibbaren Volumes, nicht Ordner oder Pakete; nur wenn der Eigentümer eine davon noch nicht ausführen darf | Wie `chmod +x`: Ausführrecht für alle, außer was die umask ausschließt |
 | Nicht mehr ausführbar (chmod -x) | `removeExecutable` | ebenso | wie oben; nur wenn eine der Dateien ausführbar ist | Wie `chmod -x` |

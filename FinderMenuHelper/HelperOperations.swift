@@ -7,9 +7,23 @@ import Foundation
 enum HelperOperations {
     /// Runs the request and returns the files and folders that Finder should select afterwards,
     /// e.g. new links; empty if there is nothing to show.
-    static func run(_ request: HelperRequest) throws -> [URL] {
+    ///
+    /// `askName` asks for the name of a new file in a folder and gets a suggestion; it returns
+    /// `nil` if the user cancels. FinderMenuHelper shows ``NameDialog``; by default the suggestion
+    /// is taken.
+    static func run(
+        _ request: HelperRequest,
+        askName: (_ function: MenuFunction, _ folder: URL, _ suggestion: String) -> String? = { _, _, suggestion in suggestion }
+    ) throws -> [URL] {
         let items = request.paths.map { URL(filePath: $0) }
         switch request.function {
+        case .newTextFile, .newMarkdownFile, .newShellScript, .newEmptyFile:
+            guard let folder = items.first, let template = NewFiles.template(for: request.function) else {
+                throw HelperError.unsupported(request.function)
+            }
+            let suggestion = NewFiles.suggestedName(for: template, in: folder)
+            guard let name = askName(request.function, folder, suggestion) else { return [] }
+            return [try NewFiles.create(named: name, from: template, in: folder)]
         case .makeSymbolicLink:
             return try SymbolicLinks.make(for: items)
         case .makeExecutable:

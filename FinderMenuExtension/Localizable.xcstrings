@@ -199,6 +199,17 @@
         }
       }
     },
+    "Empty File…" : {
+      "comment" : "Context menu item in the New File submenu; a file without extension and content; a dialog asks for the name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leere Datei …"
+          }
+        }
+      }
+    },
     "Make %lld Symbolic Links" : {
       "comment" : "Context menu item, several items selected",
       "localizations" : {
@@ -239,6 +250,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Symbolischen Link erstellen"
+          }
+        }
+      }
+    },
+    "Markdown File…" : {
+      "comment" : "Context menu item in the New File submenu; a dialog asks for the name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-Datei …"
           }
         }
       }
@@ -316,6 +338,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur Lesen"
+          }
+        }
+      }
+    },
+    "Shell Script…" : {
+      "comment" : "Context menu item in the New File submenu; a dialog asks for the name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell-Skript …"
+          }
+        }
+      }
+    },
+    "Text File…" : {
+      "comment" : "Context menu item in the New File submenu; a dialog asks for the name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textdatei …"
           }
         }
       }

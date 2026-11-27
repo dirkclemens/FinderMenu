@@ -10,6 +10,10 @@ import Foundation
 nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case openInTerminal
     case openOnGitHub
+    case newTextFile
+    case newMarkdownFile
+    case newShellScript
+    case newEmptyFile
     case makeSymbolicLink
     case makeExecutable
     case removeExecutable
@@ -37,6 +41,14 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("Open in Terminal", table: "Shared", comment: "Name of a context menu function in the settings")
         case .openOnGitHub:
             LocalizedStringResource("Open on GitHub", table: "Shared", comment: "Name of a context menu function in the settings; opens the page of the repository on github.com in the browser")
+        case .newTextFile:
+            LocalizedStringResource("New Text File", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .newMarkdownFile:
+            LocalizedStringResource("New Markdown File", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .newShellScript:
+            LocalizedStringResource("New Shell Script", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .newEmptyFile:
+            LocalizedStringResource("New Empty File", table: "Shared", comment: "Name of a context menu function in the settings")
         case .makeSymbolicLink:
             LocalizedStringResource("Make Symbolic Link", table: "Shared", comment: "Name of a context menu function in the settings")
         case .makeExecutable:
@@ -83,6 +95,10 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
         switch self {
         case .openInTerminal: "apple.terminal"
         case .openOnGitHub: "chevron.left.forwardslash.chevron.right"
+        case .newTextFile: "doc.text"
+        case .newMarkdownFile: "doc.richtext"
+        case .newShellScript: "terminal"
+        case .newEmptyFile: "doc"
         case .makeSymbolicLink: "link.badge.plus"
         case .makeExecutable: "play.circle"
         case .removeExecutable: "play.slash"
@@ -134,6 +150,14 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("r-- (folders: r-x)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
         case .everyoneNoAccess:
             LocalizedStringResource("---", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .newTextFile:
+            LocalizedStringResource("Untitled.txt", table: "Shared", comment: "Example of the name of a new text file; translate “Untitled” like TextEdit does")
+        case .newMarkdownFile:
+            LocalizedStringResource("Untitled.md", table: "Shared", comment: "Example of the name of a new Markdown file; translate “Untitled” like TextEdit does")
+        case .newShellScript:
+            LocalizedStringResource("Untitled.sh (executable)", table: "Shared", comment: "Example of the name of a new shell script; translate “Untitled” like TextEdit does")
+        case .newEmptyFile:
+            LocalizedStringResource("Untitled", table: "Shared", comment: "Example of the name of a new file without extension; translate “Untitled” like TextEdit does")
         case .makeSymbolicLink:
             LocalizedStringResource("Report.pdf symlink → Report.pdf", table: "Shared", comment: "Example of a new symbolic link and the item it points to; translate “Report” and “symlink” like the app does")
         case .copyPath:

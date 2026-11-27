@@ -12,6 +12,28 @@
         }
       }
     },
+    "Cancel" : {
+      "comment" : "Button that closes the dialog without creating a file",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "comment" : "Button that creates the new file",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
+          }
+        }
+      }
+    },
     "FinderMenuHelper can’t run “%@”." : {
       "comment" : "Error message; the placeholder is the name of a function",
       "localizations" : {
@@ -19,6 +41,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FinderMenuHelper kann „%@“ nicht ausführen."
+          }
+        }
+      }
+    },
+    "The file will be created in “%@”." : {
+      "comment" : "Message of the dialog that asks for the name of a new file; the placeholder is a folder name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei wird in „%@“ angelegt."
+          }
+        }
+      }
+    },
+    "Untitled" : {
+      "comment" : "Suggested name of a new file, as in TextEdit",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Titel"
+          }
+        }
+      }
+    },
+    "“%@” can’t be used as a file name." : {
+      "comment" : "Error message; the placeholder is a name the user typed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann nicht als Dateiname verwendet werden."
           }
         }
       }

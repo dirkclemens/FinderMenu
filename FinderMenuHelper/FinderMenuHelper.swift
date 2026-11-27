@@ -15,7 +15,9 @@ enum FinderMenuHelper {
         while let request = HelperRequestQueue.shared.takeNext() {
             logger.info("Running \(request.function.rawValue, privacy: .public) for \(request.paths.count) item(s)")
             do {
-                let results = try HelperOperations.run(request)
+                let results = try HelperOperations.run(request) { function, folder, suggestion in
+                    NameDialog.ask(title: String(localized: function.name), folder: folder, suggestion: suggestion)
+                }
                 if !results.isEmpty {
                     NSWorkspace.shared.activateFileViewerSelecting(results)
                 }

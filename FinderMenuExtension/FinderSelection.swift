@@ -74,6 +74,11 @@ struct FinderItem {
     /// `true` if the item belongs to the current user, who may therefore change its permissions.
     let isOwnedByCurrentUser: Bool
 
+    /// `true` if the current user may change the item, or create items in it if it is a folder,
+    /// judging by owner, group and POSIX permissions. Access control lists aren't considered.
+    /// `access(2)` can't tell, because the sandbox makes it refuse writing anyway.
+    let isWritable: Bool
+
     init(url: URL) {
         self.url = url
         // Only metadata is read here, which the sandbox allows everywhere.
@@ -88,11 +93,27 @@ struct FinderItem {
         let hasStatus = stat(resolved.path(percentEncoded: false), &status) == 0
         permissions = hasStatus ? Int(status.st_mode) & 0o7777 : nil
         isOwnedByCurrentUser = hasStatus && status.st_uid == getuid()
+        if !hasStatus {
+            isWritable = false
+        } else if status.st_uid == getuid() {
+            isWritable = status.st_mode & 0o200 != 0
+        } else if Self.groupIDs.contains(status.st_gid) {
+            isWritable = status.st_mode & 0o020 != 0
+        } else {
+            isWritable = status.st_mode & 0o002 != 0
+        }
         isDirectory = values?.isDirectory ?? url.hasDirectoryPath
         isFolder = isDirectory && !(values?.isPackage ?? false)
         contentType = values?.contentType
             ?? (url.pathExtension.isEmpty ? nil : UTType(filenameExtension: url.pathExtension))
     }
+
+    /// The groups of the current user, for ``isWritable``.
+    private static let groupIDs: Set<gid_t> = {
+        var groups = [gid_t](repeating: 0, count: Int(NGROUPS_MAX))
+        let count = getgroups(Int32(groups.count), &groups)
+        return Set(groups.prefix(Int(max(count, 0))))
+    }()
 
     /// The full path, e.g. `/Users/name/Documents/Report.pdf`. Folders have no trailing slash.
     var path: String {
