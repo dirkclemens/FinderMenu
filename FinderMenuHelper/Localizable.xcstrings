@@ -34,6 +34,17 @@
         }
       }
     },
+    "FinderMenu isn’t allowed to control Finder. Allow it in System Settings under Privacy & Security > Automation." : {
+      "comment" : "Error message of New Window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinderMenu darf den Finder nicht steuern. Erlaube es in den Systemeinstellungen unter „Datenschutz & Sicherheit“ > „Automation“."
+          }
+        }
+      }
+    },
     "FinderMenuHelper can’t run “%@”." : {
       "comment" : "Error message; the placeholder is the name of a function",
       "localizations" : {

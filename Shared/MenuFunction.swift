@@ -10,6 +10,8 @@ import Foundation
 nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case openInTerminal
     case openOnGitHub
+    case openWindowSideBySide
+    case openWindowStacked
     case launchAsAdministrator
     case newTextFile
     case newMarkdownFile
@@ -42,6 +44,10 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("Open in Terminal", table: "Shared", comment: "Name of a context menu function in the settings")
         case .openOnGitHub:
             LocalizedStringResource("Open on GitHub", table: "Shared", comment: "Name of a context menu function in the settings; opens the page of the repository on github.com in the browser")
+        case .openWindowSideBySide:
+            LocalizedStringResource("New Window Side by Side", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .openWindowStacked:
+            LocalizedStringResource("New Window One Above the Other", table: "Shared", comment: "Name of a context menu function in the settings")
         case .launchAsAdministrator:
             LocalizedStringResource("Launch as Administrator", table: "Shared", comment: "Name of a context menu function in the settings")
         case .newTextFile:
@@ -98,6 +104,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
         switch self {
         case .openInTerminal: "apple.terminal"
         case .openOnGitHub: "chevron.left.forwardslash.chevron.right"
+        case .openWindowSideBySide: "rectangle.split.2x1"
+        case .openWindowStacked: "rectangle.split.1x2"
         case .launchAsAdministrator: "lock.shield"
         case .newTextFile: "doc.text"
         case .newMarkdownFile: "doc.richtext"
@@ -154,6 +162,10 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("r-- (folders: r-x)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
         case .everyoneNoAccess:
             LocalizedStringResource("---", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .openWindowSideBySide:
+            LocalizedStringResource("Current window left, new window right", table: "Shared", comment: "Example of how the function arranges two Finder windows")
+        case .openWindowStacked:
+            LocalizedStringResource("Current window above, new window below", table: "Shared", comment: "Example of how the function arranges two Finder windows")
         case .launchAsAdministrator:
             LocalizedStringResource("sudo …/TextEdit.app/Contents/MacOS/TextEdit in Terminal", table: "Shared", comment: "Example of what the function runs; translate “in Terminal”")
         case .newTextFile:

@@ -111,6 +111,28 @@
         }
       }
     },
+    "Current window above, new window below" : {
+      "comment" : "Example of how the function arranges two Finder windows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelles Fenster oben, neues unten"
+          }
+        }
+      }
+    },
+    "Current window left, new window right" : {
+      "comment" : "Example of how the function arranges two Finder windows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelles Fenster links, neues rechts"
+          }
+        }
+      }
+    },
     "Everyone" : {
       "comment" : "Submenu of the permissions submenu that sets what everyone else may do",
       "localizations" : {
@@ -305,6 +327,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neue Textdatei"
+          }
+        }
+      }
+    },
+    "New Window" : {
+      "comment" : "Context menu item that opens a submenu with ways to open the folder in a new Finder window",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster"
+          }
+        }
+      }
+    },
+    "New Window One Above the Other" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster übereinander"
+          }
+        }
+      }
+    },
+    "New Window Side by Side" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster nebeneinander"
           }
         }
       }

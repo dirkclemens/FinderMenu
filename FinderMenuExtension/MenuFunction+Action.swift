@@ -4,6 +4,7 @@ extension MenuFunction {
         switch self {
         case .openInTerminal: OpenInTerminalAction()
         case .openOnGitHub: OpenOnGitHubAction()
+        case .openWindowSideBySide, .openWindowStacked: NewWindowAction(function: self)
         case .launchAsAdministrator: LaunchAsAdministratorAction()
         case .newTextFile, .newMarkdownFile, .newShellScript, .newEmptyFile: NewFileAction(function: self)
         case .makeSymbolicLink: MakeSymbolicLinkAction()

@@ -10,6 +10,14 @@ nonisolated enum MenuLayout {
     static let entries: [MenuEntry] = [
         .function(.openInTerminal),
         .function(.openOnGitHub),
+        .submenu(
+            LocalizedStringResource("New Window", table: "Shared", comment: "Context menu item that opens a submenu with ways to open the folder in a new Finder window"),
+            symbolName: "macwindow.on.rectangle",
+            entries: [
+                .function(.openWindowSideBySide),
+                .function(.openWindowStacked),
+            ]
+        ),
         .function(.launchAsAdministrator),
         .separator,
         .submenu(

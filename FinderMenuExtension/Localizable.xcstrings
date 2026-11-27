@@ -287,6 +287,17 @@
         }
       }
     },
+    "One Above the Other" : {
+      "comment" : "Context menu item in the New Window submenu: opens the folder in a new window below the current one",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übereinander"
+          }
+        }
+      }
+    },
     "Open %lld Folders in %@" : {
       "comment" : "Context menu item, several folders selected; the second placeholder is a terminal app such as Terminal or iTerm",
       "localizations" : {
@@ -360,6 +371,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shell-Skript …"
+          }
+        }
+      }
+    },
+    "Side by Side" : {
+      "comment" : "Context menu item in the New Window submenu: opens the folder in a new window next to the current one",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebeneinander"
           }
         }
       }

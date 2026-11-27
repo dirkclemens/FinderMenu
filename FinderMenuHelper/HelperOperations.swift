@@ -17,6 +17,13 @@ enum HelperOperations {
     ) throws -> [URL] {
         let items = request.paths.map { URL(filePath: $0) }
         switch request.function {
+        case .openWindowSideBySide, .openWindowStacked:
+            guard let folder = items.first else { throw HelperError.unsupported(request.function) }
+            let arrangement: WindowArrangement = request.function == .openWindowStacked ? .stacked : .sideBySide
+            // The helper runs its requests on the main thread.
+            try MainActor.assumeIsolated {
+                try FinderWindows.open(folder, arrangement: arrangement)
+            }
         case .launchAsAdministrator:
             guard let item = items.first else { throw HelperError.unsupported(request.function) }
             try AdministratorLaunch.launch(item)

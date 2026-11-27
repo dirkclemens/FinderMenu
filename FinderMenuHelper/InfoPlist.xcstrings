@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "comment" : "Shown when macOS asks whether FinderMenu may control Finder, for the New Window functions",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinderMenu ordnet Finder-Fenster nebeneinander oder übereinander an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FinderMenu arranges Finder windows side by side or one above the other."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
