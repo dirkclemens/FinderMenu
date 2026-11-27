@@ -65,6 +65,8 @@ Gemeinsamer Code in `Shared/` (gehört zu allen drei Targets):
 | `TerminalApp.swift` | Bekannte Terminal-Apps, ihr Name und Symbol und die eingestellte App |
 | `Permissions.swift` | Berechnet die POSIX-Rechte für das Untermenü „Berechtigungen“: wer (`PermissionClass`), was (`AccessLevel`) |
 | `HelperRequest.swift` | Ein Auftrag an FinderMenuHelper (`HelperRequest`) und die Warteschlange, über die die Erweiterung ihn übergibt (`HelperRequestQueue`) |
+| `Shell.swift` | Setzt Pfade für zsh und bash in Anführungszeichen; Kopierfunktionen und die Skripte des Helpers nutzen es |
+| `URL+PlainPath.swift` | `plainPath`: der Pfad ohne `/` am Ende, auch bei Ordnern |
 | `HomeDirectory.swift` | Der echte Benutzerordner (siehe [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)) und die Abkürzung mit `~` |
 | `Shared.xcstrings` | Namen und Beispiele der Funktionen und Titel der Untermenüs, Englisch und Deutsch |
 
@@ -79,7 +81,6 @@ Die Erweiterung in `FinderMenuExtension/`:
 | `HelperClient.swift` | Das Protokoll `HelperAction` für Funktionen, die Dateien ändern, und das Starten von FinderMenuHelper |
 | `FinderSelection.swift` | Die Auswahl (`FinderSelection`) und ein einzelnes Objekt daraus (`FinderItem`) |
 | `Clipboard.swift` | Schreibt Text in die Zwischenablage |
-| `Shell.swift` | Setzt Pfade für zsh und bash in Anführungszeichen |
 | `GitHubRepository.swift` | Findet zu einem Objekt die Git-Arbeitskopie und ihr Repository auf github.com |
 | `Actions/` | Eine Datei pro Aktion |
 | `Localizable.xcstrings` | Menütitel auf Englisch und Deutsch |
@@ -106,6 +107,7 @@ Das Hilfsprogramm in `FinderMenuHelper/`:
 | `SymbolicLinks.swift` | Legt die Links von „Symbolischen Link erstellen“ an |
 | `PermissionChanges.swift` | Ändert die Rechte für das Untermenü „Berechtigungen“ |
 | `NewFiles.swift` | Vorlagen und Anlegen der Dateien von „Neue Datei“ |
+| `AdministratorLaunch.swift` | Schreibt das Skript für „Als Administrator starten“ und öffnet es im Terminal |
 | `NameDialog.swift` | Fragt nach dem Namen einer neuen Datei |
 | `FileNames.swift` | Freie Namen für neue Dateien, nummeriert wie im Finder |
 | `ErrorAlert.swift` | Meldet einen Fehler in einem Dialog; `MainApplication.icon` liefert das App-Symbol für die Dialoge |
@@ -161,7 +163,7 @@ Weitere Kopieroptionen ▸
     Markdown-Link kopieren
 ```
 
-„Neue Datei“ fragt nach dem Namen, legt die Datei im Ordner an und wählt sie im Finder aus; es erscheint bei genau einem Ordner, in den du schreiben darfst, auch beim Fensterhintergrund. Im Untermenü „Berechtigungen“ zeigt ein gefüllter Kreis, welche Rechte die Auswahl bereits hat; „Ausführbar machen“ fehlt bei Ordnern. Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
+Bei einer App oder einer ausführbaren Datei steht oben „Als Administrator starten“. „Neue Datei“ fragt nach dem Namen, legt die Datei im Ordner an und wählt sie im Finder aus; es erscheint bei genau einem Ordner, in den du schreiben darfst, auch beim Fensterhintergrund. Im Untermenü „Berechtigungen“ zeigt ein gefüllter Kreis, welche Rechte die Auswahl bereits hat; „Ausführbar machen“ fehlt bei Ordnern. Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
 
 Liegt das Objekt in einem Git-Repository mit Remote auf github.com, steht unter „In Terminal öffnen“ außerdem der Eintrag `„name/Projekt“ auf GitHub öffnen` mit dem Symbol des Standardbrowsers. Das gilt für den Ordner des Repositorys, für alles darin und für den Fensterhintergrund.
 
@@ -174,6 +176,7 @@ Im Kontextmenü des Finders anzeigen:
 ☑ In Terminal öffnen
       Ordner öffnen mit: [Terminal ▾]  [Andere App …]
 ☑ Auf GitHub öffnen                    https://github.com/name/Projekt
+☑ Als Administrator starten            sudo …/TextEdit.app/Contents/MacOS/TextEdit im Terminal
 ☑ Neue Datei ›
      ☑ Neue Textdatei                     Ohne Titel.txt
      ☑ Neue Markdown-Datei                Ohne Titel.md
@@ -598,6 +601,7 @@ nonisolated enum MenuLayout {
     static let entries: [MenuEntry] = [
         .function(.openInTerminal),
         .function(.openOnGitHub),
+        .function(.launchAsAdministrator),
         .separator,
         .submenu(
             LocalizedStringResource("New File", table: "Shared", comment: "Context menu item that opens a submenu with kinds of files to create"),
@@ -667,7 +671,7 @@ nonisolated enum MenuLayout {
 }
 ```
 
-Oben stehen die Funktionen zum Öffnen, darunter die Funktionen, die Dateien anlegen oder ändern: das Untermenü „Neue Datei“, der symbolische Link und das Untermenü „Berechtigungen“ und seinen drei Untermenüs für Eigentümer, Gruppe und alle anderen, dann die beiden meistgenutzten Kopierfunktionen; alle weiteren Kopierfunktionen stehen im Untermenü „Weitere Kopieroptionen“. Eine Trennlinie verschwindet von selbst, wenn eine Gruppe leer bleibt, etwa die Funktionen zum Öffnen bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
+Oben stehen die Funktionen zum Öffnen und Starten, darunter die Funktionen, die Dateien anlegen oder ändern: das Untermenü „Neue Datei“, der symbolische Link und das Untermenü „Berechtigungen“ und seinen drei Untermenüs für Eigentümer, Gruppe und alle anderen, dann die beiden meistgenutzten Kopierfunktionen; alle weiteren Kopierfunktionen stehen im Untermenü „Weitere Kopieroptionen“. Eine Trennlinie verschwindet von selbst, wenn eine Gruppe leer bleibt, etwa die Funktionen zum Öffnen bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
 
 ### Was automatisch passiert
 
@@ -912,6 +916,8 @@ Die Erweiterung ändert deshalb keine Dateien. Sie behält nur Lesezugriff und �
 2. **Helper starten.** `HelperClient` startet `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app` über `NSWorkspace`. LaunchServices startet ihn als eigenständiges Programm: Er läuft nicht in der Sandbox der Erweiterung, und seine Dateien bleiben ohne Quarantäne. Startargumente reicht macOS aus der Sandbox nicht weiter, deshalb der Weg über eine Datei.
 3. **Auftrag ausführen.** Der Helper nimmt die Aufträge der Reihe nach und benennt jeden vorher um, damit ihn kein zweiter Helper ausführt. Dann führt er ihn aus und beendet sich. Aufträge, die älter als 60 Sekunden sind, verwirft er, etwa nach einem fehlgeschlagenen Start.
 
+Das gilt auch für Skripte, die ein anderes Programm ausführen soll: „Als Administrator starten“ lässt den Helper ein `.command`-Skript schreiben und im Terminal öffnen. Aus der Erweiterung geschrieben, verweigerte das Terminal es.
+
 Der Helper hat die Rechte des angemeldeten Benutzers, nicht mehr. Aufträge ablegen kann nur, wer in den Container der Erweiterung schreiben darf: die Erweiterung selbst und Programme ohne Sandbox, die die Dateien ohnehin direkt ändern könnten.
 
 ### Falle: der Benutzerordner
@@ -1084,6 +1090,7 @@ Projekt
 8. „Symbolischen Link erstellen“ an einer Datei, einem Ordner und mehreren Objekten prüfen: Der Link erscheint neben dem Original, ist ausgewählt und öffnet das Original. Beim Fensterhintergrund und in der Seitenleiste darf der Eintrag nicht erscheinen.
 9. „Berechtigungen“ prüfen: Bei einem Skript erscheint „Ausführbar machen“, danach läuft es im Terminal (`./skript.sh`), und das Menü bietet „Nicht mehr ausführbar“ an. Bei Ordnern fehlen beide. Die Kreise zeigen den aktuellen Stand (vergleiche mit `ls -l` oder dem Informationsfenster des Finders). Bei Dateien anderer Benutzer, etwa in `/Applications`, fehlt das Untermenü.
 10. „Neue Datei“ im Fensterhintergrund und an einem markierten Ordner prüfen: Der Dialog kommt nach vorn und schlägt „Ohne Titel.txt“ vor, der Name ohne Endung ist markiert. Die neue Datei ist danach ausgewählt; ein Shell-Skript läuft sofort (`./Ohne\ Titel.sh`). Ein vergebener Name meldet einen Fehler, statt die Datei zu überschreiben. Bei Dateien und in `/System` fehlt das Untermenü.
+11. „Als Administrator starten“ an einer App (etwa TextEdit) und an einem ausführbaren Skript prüfen: Die eingestellte Terminal-App öffnet sich, zeigt den Befehl und fragt nach dem Passwort. Bei Dokumenten, Ordnern und nicht ausführbaren Skripten fehlt der Eintrag.
 
 ### 10.3 Protokoll lesen
 
@@ -1153,6 +1160,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 | Text erscheint auf Englisch | Die Übersetzung fehlt im richtigen Katalog (siehe [Abschnitt 9](#9-übersetzung)). |
 | „In Terminal öffnen“ tut nichts | Im Protokoll steht dann „Could not open … folder(s) with …“. Meist fehlt der Lesezugriff: Entitlements der Erweiterung mit `codesign` prüfen ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). Öffnet die App das Fenster, aber nicht im Ordner, unterstützt sie keine übergebenen Ordner; dann eine andere Terminal-App wählen. |
 | Funktion, die Dateien ändert, tut nichts | Im Protokoll nach „Could not start FinderMenuHelper“ oder „Dropped the outdated request“ suchen ([Abschnitt 10.3](#103-protokoll-lesen)). Fehlt `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app`, ist das Target FinderMenuHelper nicht eingebettet (Kopierphase „Embed Helper“ des Targets FinderMenu). |
+| „Als Administrator starten“ öffnet kein Terminal | Im Protokoll (Kategorie `Helper`) steht der Grund. Die eingestellte Terminal-App muss `.command`-Skripte öffnen können (Terminal, iTerm, WezTerm); sonst nimmt der Helper Terminal. |
 | „Auf GitHub öffnen“ fehlt | Das Repository hat keinen Remote auf github.com (prüfen mit `git remote -v`), der Remote verwendet einen SSH-Alias aus `~/.ssh/config` oder einen GitHub-Enterprise-Server, oder ein Objekt der Auswahl liegt außerhalb des Repositorys (siehe [Abschnitt 12](#wie-auf-github-öffnen-das-repository-findet)). |
 | Einstellung wird nicht übernommen | Zeigt die App beim Ändern einen Fehler, fehlt ihr Schreibzugriff auf den Einstellungsordner. Sonst prüfen, was in `~/Library/Application Support/de.adcore.FinderMenu/Settings.plist` steht. |
 | Menü zeigt einen alten Stand | Eine andere Kopie der App ist angemeldet ([Abschnitt 10.5](#105-registrierung-prüfen)). |
@@ -1184,6 +1192,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 |---|---|---|---|---|
 | In Terminal öffnen | `openInTerminal` | `OpenInTerminalAction.swift` | nur Ordner, auch beim Klick auf den Fensterhintergrund oder die Seitenleiste; auch mehrere | Öffnet jeden Ordner in einem neuen Fenster der eingestellten Terminal-App (Standard: Terminal) |
 | Auf GitHub öffnen | `openOnGitHub` | `OpenOnGitHubAction.swift` | alles in einem Git-Repository mit Remote auf github.com, auch beim Klick auf den Fensterhintergrund; auch mehrere | Öffnet die Seite des Repositorys im Standardbrowser, z. B. `https://github.com/name/Projekt`; Objekte aus mehreren Repositorys öffnen je eine Seite |
+| Als Administrator starten | `launchAsAdministrator` | `LaunchAsAdministratorAction.swift`; gestartet von FinderMenuHelper | genau eine App oder ausführbare Datei, nicht der Fensterhintergrund | Öffnet in der eingestellten Terminal-App ein Skript, das in den Ordner wechselt und `sudo -- <Programm>` ausführt; bei Apps das Programm im Paket, z. B. `TextEdit.app/Contents/MacOS/TextEdit`. Das Terminal fragt nach dem Passwort; schließt du es, endet auch das Programm |
 | Neue Datei: Textdatei, Markdown-Datei, Shell-Skript, Leere Datei | `newTextFile`, `newMarkdownFile`, `newShellScript`, `newEmptyFile` | `NewFileAction.swift`; angelegt von FinderMenuHelper | genau ein Ordner, in den der Benutzer schreiben darf, auch Fensterhintergrund und Seitenleiste | Fragt nach dem Namen (Vorschlag „Ohne Titel.txt“), legt die Datei leer an, wählt sie im Finder aus; das Shell-Skript beginnt mit `#!/bin/zsh` und ist ausführbar |
 | Symbolischen Link erstellen | `makeSymbolicLink` | `MakeSymbolicLinkAction.swift`; erstellt von FinderMenuHelper | markierte Objekte, nicht Fensterhintergrund oder Seitenleiste; nicht auf schreibgeschützten Volumes; auch mehrere | Legt neben jedem Objekt einen Link an, der es über seinen Namen findet, z. B. `Bericht.pdf Symlink` → `Bericht.pdf`, und wählt ihn im Finder aus |
 | Ausführbar machen (chmod +x) | `makeExecutable` | `PermissionAction.swift` (`ExecutableAction`); geändert von FinderMenuHelper | eigene Dateien auf beschreibbaren Volumes, nicht Ordner oder Pakete; nur wenn der Eigentümer eine davon noch nicht ausführen darf | Wie `chmod +x`: Ausführrecht für alle, außer was die umask ausschließt |

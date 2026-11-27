@@ -199,6 +199,17 @@
         }
       }
     },
+    "Launch as Administrator" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Administrator starten"
+          }
+        }
+      }
+    },
     "Make Executable (chmod +x)" : {
       "comment" : "Name of a context menu function in the settings",
       "localizations" : {
@@ -525,6 +536,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "rw- (Ordner: rwx)"
+          }
+        }
+      }
+    },
+    "sudo …/TextEdit.app/Contents/MacOS/TextEdit in Terminal" : {
+      "comment" : "Example of what the function runs; translate “in Terminal”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sudo …/TextEdit.app/Contents/MacOS/TextEdit im Terminal"
           }
         }
       }

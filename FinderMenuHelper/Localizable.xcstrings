@@ -78,6 +78,17 @@
         }
       }
     },
+    "“%@” contains no program to launch." : {
+      "comment" : "Error message; the placeholder is the name of an app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ enthält kein Programm, das sich starten lässt."
+          }
+        }
+      }
+    },
     "“%@” didn’t work." : {
       "comment" : "Title of an error message; the placeholder is the name of a function",
       "localizations" : {

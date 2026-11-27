@@ -10,6 +10,7 @@ nonisolated enum MenuLayout {
     static let entries: [MenuEntry] = [
         .function(.openInTerminal),
         .function(.openOnGitHub),
+        .function(.launchAsAdministrator),
         .separator,
         .submenu(
             LocalizedStringResource("New File", table: "Shared", comment: "Context menu item that opens a submenu with kinds of files to create"),

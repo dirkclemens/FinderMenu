@@ -17,6 +17,9 @@ enum HelperOperations {
     ) throws -> [URL] {
         let items = request.paths.map { URL(filePath: $0) }
         switch request.function {
+        case .launchAsAdministrator:
+            guard let item = items.first else { throw HelperError.unsupported(request.function) }
+            try AdministratorLaunch.launch(item)
         case .newTextFile, .newMarkdownFile, .newShellScript, .newEmptyFile:
             guard let folder = items.first, let template = NewFiles.template(for: request.function) else {
                 throw HelperError.unsupported(request.function)

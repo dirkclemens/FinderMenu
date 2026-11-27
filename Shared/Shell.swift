@@ -1,6 +1,8 @@
 import Foundation
 
-enum Shell {
+/// Quoting for zsh and bash, shared by the copy functions of the extension and the scripts of
+/// FinderMenuHelper.
+nonisolated enum Shell {
     /// Quotes `argument` for zsh and bash, e.g. `'/Users/name/My Files'` or `'Rock'\''n'\''Roll'`.
     /// Arguments without special characters, such as `/Users/name/Documents`, stay unquoted.
     static func quote(_ argument: String) -> String {

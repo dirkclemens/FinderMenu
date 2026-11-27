@@ -117,8 +117,7 @@ struct FinderItem {
 
     /// The full path, e.g. `/Users/name/Documents/Report.pdf`. Folders have no trailing slash.
     var path: String {
-        let path = url.path(percentEncoded: false)
-        return path != "/" && path.hasSuffix("/") ? String(path.dropLast()) : path
+        url.plainPath
     }
 
     /// The name including its extension, e.g. `Report.pdf`.

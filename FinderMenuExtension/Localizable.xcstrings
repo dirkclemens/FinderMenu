@@ -210,6 +210,17 @@
         }
       }
     },
+    "Launch as Administrator" : {
+      "comment" : "Context menu item for an app or executable file; runs it with sudo in Terminal",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Administrator starten"
+          }
+        }
+      }
+    },
     "Make %lld Symbolic Links" : {
       "comment" : "Context menu item, several items selected",
       "localizations" : {

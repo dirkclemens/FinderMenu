@@ -10,6 +10,7 @@ import Foundation
 nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case openInTerminal
     case openOnGitHub
+    case launchAsAdministrator
     case newTextFile
     case newMarkdownFile
     case newShellScript
@@ -41,6 +42,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("Open in Terminal", table: "Shared", comment: "Name of a context menu function in the settings")
         case .openOnGitHub:
             LocalizedStringResource("Open on GitHub", table: "Shared", comment: "Name of a context menu function in the settings; opens the page of the repository on github.com in the browser")
+        case .launchAsAdministrator:
+            LocalizedStringResource("Launch as Administrator", table: "Shared", comment: "Name of a context menu function in the settings")
         case .newTextFile:
             LocalizedStringResource("New Text File", table: "Shared", comment: "Name of a context menu function in the settings")
         case .newMarkdownFile:
@@ -95,6 +98,7 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
         switch self {
         case .openInTerminal: "apple.terminal"
         case .openOnGitHub: "chevron.left.forwardslash.chevron.right"
+        case .launchAsAdministrator: "lock.shield"
         case .newTextFile: "doc.text"
         case .newMarkdownFile: "doc.richtext"
         case .newShellScript: "terminal"
@@ -150,6 +154,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("r-- (folders: r-x)", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
         case .everyoneNoAccess:
             LocalizedStringResource("---", table: "Shared", comment: "Example of the read, write and execute permissions that a function sets; translate “folders”")
+        case .launchAsAdministrator:
+            LocalizedStringResource("sudo …/TextEdit.app/Contents/MacOS/TextEdit in Terminal", table: "Shared", comment: "Example of what the function runs; translate “in Terminal”")
         case .newTextFile:
             LocalizedStringResource("Untitled.txt", table: "Shared", comment: "Example of the name of a new text file; translate “Untitled” like TextEdit does")
         case .newMarkdownFile:
