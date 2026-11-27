@@ -8,7 +8,7 @@ extension MenuFunction {
         case .launchAsAdministrator: LaunchAsAdministratorAction()
         case .newTextFile, .newMarkdownFile, .newShellScript, .newEmptyFile: NewFileAction(function: self)
         case .makeSymbolicLink: MakeSymbolicLinkAction()
-        case .copyToFolder: TransferAction(function: self)
+        case .copyToFolder, .moveToFolder: TransferAction(function: self)
         case .makeExecutable, .removeExecutable: ExecutableAction(function: self)
         case .ownerReadWrite, .ownerReadOnly, .ownerNoAccess, .groupReadWrite, .groupReadOnly,
              .groupNoAccess, .everyoneReadWrite, .everyoneReadOnly, .everyoneNoAccess:

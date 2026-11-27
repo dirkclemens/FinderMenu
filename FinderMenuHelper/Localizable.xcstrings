@@ -111,6 +111,28 @@
         }
       }
     },
+    "Moving %lld of %lld to “%@”…" : {
+      "comment" : "Progress message; the placeholders count the items and name the folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewege %lld von %lld nach „%@“ …"
+          }
+        }
+      }
+    },
+    "Moving “%@” to “%@”…" : {
+      "comment" : "Progress message; the placeholders are an item and a folder name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewege „%@“ nach „%@“ …"
+          }
+        }
+      }
+    },
     "Stopping after the current item…" : {
       "comment" : "Progress message after the user clicked Cancel",
       "localizations" : {
@@ -162,6 +184,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ kann nicht in sich selbst kopiert werden."
+          }
+        }
+      }
+    },
+    "“%@” can’t be moved into itself." : {
+      "comment" : "Error message; the placeholder is the name of a folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann nicht in sich selbst bewegt werden."
           }
         }
       }

@@ -211,7 +211,7 @@
       }
     },
     "Edit Destinations…" : {
-      "comment" : "Last item of the Copy To submenu; opens the FinderMenu app",
+      "comment" : "Last item of the Copy To and Move To submenus; opens the FinderMenu app",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -294,6 +294,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Markdown-Datei …"
+          }
+        }
+      }
+    },
+    "Move To" : {
+      "comment" : "Context menu item that opens a submenu with destination folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegen nach"
           }
         }
       }

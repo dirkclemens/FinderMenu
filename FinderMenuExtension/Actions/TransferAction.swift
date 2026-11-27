@@ -3,15 +3,17 @@ import os
 
 private let logger = Logger(subsystem: "de.adcore.FinderMenu", category: "TransferAction")
 
-/// “Copy To”: copies the selected items into one of the destination folders chosen in the
-/// FinderMenu app. Each folder is a menu item of its own (see ``FinderAction/variants(for:)``),
-/// followed by “Edit Destinations…”, which opens the app. FinderMenuHelper copies (see
-/// ``HelperRequest``), connects network shares that aren't connected and never overwrites:
-/// taken names get a number, as with “Keep Both” in Finder.
+/// “Copy To” and “Move To”: copy or move the selected items into one of the destination folders
+/// chosen in the FinderMenu app. Each folder is a menu item of its own (see
+/// ``FinderAction/variants(for:)``), followed by “Edit Destinations…”, which opens the app.
+/// FinderMenuHelper copies or moves (see ``HelperRequest``), connects network shares that aren't
+/// connected and never overwrites: taken names get a number, as with “Keep Both” in Finder.
 ///
 /// Only offered for selected items that exist, not for the folder of a window background or a
-/// sidebar entry.
+/// sidebar entry. “Move To” also needs the items' folders to be writable, because the items
+/// leave them.
 struct TransferAction: FinderAction {
+    /// `.copyToFolder` or `.moveToFolder`.
     let function: MenuFunction
 
     /// The settings file with the destination folders; tests use a different one.
@@ -26,11 +28,19 @@ struct TransferAction: FinderAction {
     static let editVariant = MenuItemTag.variantSlots - 2
 
     func isAvailable(for selection: FinderSelection) -> Bool {
-        !selection.isEmpty && !selection.isTargetedFolder && selection.items.allSatisfy(\.exists)
+        guard !selection.isEmpty, !selection.isTargetedFolder, selection.items.allSatisfy(\.exists) else { return false }
+        guard function == .moveToFolder else { return true }
+        let folders = Set(selection.items.map { $0.url.deletingLastPathComponent().plainPath })
+        return selection.items.allSatisfy { !$0.isOnReadOnlyVolume }
+            && folders.allSatisfy { FinderItem(url: URL(filePath: $0)).isWritable }
     }
 
     func title(for selection: FinderSelection) -> String {
-        String(localized: "Copy To", comment: "Context menu item that opens a submenu with destination folders")
+        if function == .moveToFolder {
+            String(localized: "Move To", comment: "Context menu item that opens a submenu with destination folders")
+        } else {
+            String(localized: "Copy To", comment: "Context menu item that opens a submenu with destination folders")
+        }
     }
 
     func variants(for selection: FinderSelection) -> [ActionVariant]? {
@@ -41,7 +51,7 @@ struct TransferAction: FinderAction {
         variants.append(.separator)
         variants.append(ActionVariant(
             index: Self.editVariant,
-            title: String(localized: "Edit Destinations…", comment: "Last item of the Copy To submenu; opens the FinderMenu app"),
+            title: String(localized: "Edit Destinations…", comment: "Last item of the Copy To and Move To submenus; opens the FinderMenu app"),
             image: NSImage(systemSymbolName: "folder.badge.gearshape", accessibilityDescription: nil)))
         return variants
     }

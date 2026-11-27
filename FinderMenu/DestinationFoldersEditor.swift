@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The destination folders of “Copy To”, below its checkbox: one row per folder with a button
-/// that removes it, and “Add Folder…” to choose more.
+/// The destination folders of “Copy To” and “Move To”, below the checkbox of “Copy To”: one
+/// row per folder with a button that removes it, and “Add Folder…” to choose more.
 ///
 /// The app runs in the sandbox and may not look at the folders, so the icons only tell local
 /// folders from folders on network shares.
@@ -11,6 +11,9 @@ struct DestinationFoldersEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text("These folders appear under “Copy To” and “Move To”.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
             if store.settings.destinations.isEmpty {
                 Text("No destination folders yet.")
                     .font(.callout)
@@ -56,7 +59,7 @@ struct DestinationFoldersEditor: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.canCreateDirectories = true
-        panel.message = String(localized: "Choose the folders that “Copy To” offers.", comment: "Message of the dialog that adds destination folders")
+        panel.message = String(localized: "Choose the folders that “Copy To” and “Move To” offer.", comment: "Message of the dialog that adds destination folders")
         panel.prompt = String(localized: "Add", comment: "Button of the dialog that adds destination folders")
         guard panel.runModal() == .OK else { return }
         let added = panel.urls.map(DestinationFolder.init(folder:))

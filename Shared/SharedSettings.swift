@@ -17,7 +17,7 @@ nonisolated struct SharedSettings: Codable, Equatable, Sendable {
     /// `nil` if all are switched on.
     var hiddenFunctions: [String]?
 
-    /// The folders that “Copy To” offers, in menu order; `nil` if there are none yet.
+    /// The folders that “Copy To” and “Move To” offer, in menu order; `nil` if there are none yet.
     var destinationFolders: [DestinationFolder]?
 
     /// ``destinationFolders``, empty if there are none.

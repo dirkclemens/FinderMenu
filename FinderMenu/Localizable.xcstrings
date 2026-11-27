@@ -63,13 +63,13 @@
         }
       }
     },
-    "Choose the folders that “Copy To” offers." : {
+    "Choose the folders that “Copy To” and “Move To” offer." : {
       "comment" : "Message of the dialog that adds destination folders",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle die Ordner, die „Kopieren nach“ anbietet."
+            "value" : "Wähle die Ordner, die „Kopieren nach“ und „Bewegen nach“ anbieten."
           }
         }
       }
@@ -163,6 +163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Einstellung konnte nicht gesichert werden: %@"
+          }
+        }
+      }
+    },
+    "These folders appear under “Copy To” and “Move To”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Ordner erscheinen unter „Kopieren nach“ und „Bewegen nach“."
           }
         }
       }

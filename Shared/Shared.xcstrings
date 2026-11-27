@@ -243,6 +243,17 @@
         }
       }
     },
+    "Into the same folders as “Copy To”" : {
+      "comment" : "Example of what the function does; use the name of the Copy To function",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieselben Ordner wie „Kopieren nach“"
+          }
+        }
+      }
+    },
     "Launch as Administrator" : {
       "comment" : "Name of a context menu function in the settings",
       "localizations" : {
@@ -294,6 +305,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weitere Kopieroptionen"
+          }
+        }
+      }
+    },
+    "Move To" : {
+      "comment" : "Name of a context menu function in the settings; moves items into chosen folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegen nach"
           }
         }
       }

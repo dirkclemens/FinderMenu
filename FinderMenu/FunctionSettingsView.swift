@@ -106,9 +106,10 @@ private struct FunctionToggle: View {
                     .disabled(!store.settings.isVisible(function))
             }
             if function == .copyToFolder {
+                // The folders also serve “Move To”, so they stay editable while one of both is on.
                 DestinationFoldersEditor()
                     .padding(.leading, 56)
-                    .disabled(!store.settings.isVisible(function))
+                    .disabled(!store.settings.isVisible(.copyToFolder) && !store.settings.isVisible(.moveToFolder))
             }
         }
     }

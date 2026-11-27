@@ -1,7 +1,8 @@
 import Foundation
 import NetFS
 
-/// Finds a destination folder of “Copy To” and connects its network share if needed.
+/// Finds a destination folder of “Copy To” and “Move To” and connects its network share if
+/// needed.
 enum Destinations {
     /// A mounted volume with the address of its share, if it is one.
     typealias Volume = (root: URL, shareURL: URL?)
@@ -69,9 +70,10 @@ enum Destinations {
     }
 }
 
-/// Errors of “Copy To”.
+/// Errors of “Copy To” and “Move To”.
 enum TransferError: LocalizedError, Equatable {
     case intoItself(String)
+    case movedIntoItself(String)
     case destinationMissing(String)
     case connectionFailed(String, Int)
     /// The user cancelled, e.g. the password dialog of a network share; no message needed.
@@ -81,6 +83,8 @@ enum TransferError: LocalizedError, Equatable {
         switch self {
         case .intoItself(let name):
             String(localized: "“\(name)” can’t be copied into itself.", comment: "Error message; the placeholder is the name of a folder")
+        case .movedIntoItself(let name):
+            String(localized: "“\(name)” can’t be moved into itself.", comment: "Error message; the placeholder is the name of a folder")
         case .destinationMissing(let name):
             String(localized: "The folder “\(name)” doesn’t exist. Choose it again in FinderMenu.", comment: "Error message; the placeholder is the name of a destination folder")
         case .connectionFailed(let server, let code):

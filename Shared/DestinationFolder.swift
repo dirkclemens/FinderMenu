@@ -1,6 +1,6 @@
 import Foundation
 
-/// A folder that “Copy To” offers, chosen in the FinderMenu app.
+/// A folder that “Copy To” and “Move To” offer, chosen in the FinderMenu app.
 nonisolated struct DestinationFolder: Codable, Hashable, Sendable {
     /// Where the folder is, e.g. `/Users/name/Projekte` or `/Volumes/Austausch/Projekte`.
     var path: String
