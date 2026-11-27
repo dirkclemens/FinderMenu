@@ -26,9 +26,24 @@ struct MenuBuilder {
                 let finderAction = function.action
                 guard settings.isVisible(function), finderAction.isAvailable(for: selection) else { continue }
                 let item = NSMenuItem(title: finderAction.title(for: selection), action: action, keyEquivalent: "")
-                item.tag = MenuItemTag(function: function, menuKind: menuKind).rawValue
                 item.image = finderAction.image(for: selection)
                     ?? NSImage(systemSymbolName: function.symbolName, accessibilityDescription: nil)
+                if let variants = finderAction.variants(for: selection) {
+                    // One item per variant in a submenu; the item that opens it runs nothing itself.
+                    guard variants.contains(where: { !$0.isSeparator }) else { continue }
+                    item.action = nil
+                    item.submenu = NSMenu(items: withoutRedundantSeparators(variants.map { variant in
+                        if variant.isSeparator {
+                            return .separator()
+                        }
+                        let subitem = NSMenuItem(title: variant.title, action: action, keyEquivalent: "")
+                        subitem.tag = MenuItemTag(function: function, menuKind: menuKind, variant: variant.index).rawValue
+                        subitem.image = variant.image
+                        return subitem
+                    }))
+                } else {
+                    item.tag = MenuItemTag(function: function, menuKind: menuKind).rawValue
+                }
                 items.append(item)
 
             case .submenu(let title, let symbolName, let entries):
@@ -72,31 +87,43 @@ private extension NSMenu {
 ///
 /// Finder works with a serialized copy of the menu, in which only simple properties such as
 /// title, image and tag survive; `representedObject` does not. The tag therefore encodes the
-/// chosen function and the kind of menu. 0, the default tag, is never used.
+/// chosen function, its variant (see ``FinderAction/variants(for:)``) and the kind of menu:
+/// `((position in MenuFunction.allCases + 1) × 1000 + variant + 1) × 10 + FIMenuKind`, with 0
+/// for “no variant”. 0, the default tag, is never used.
 struct MenuItemTag {
     let function: MenuFunction
     let menuKind: FIMenuKind
 
+    /// The chosen variant of a function with several menu items; `nil` for all others.
+    let variant: Int?
+
     /// `FIMenuKind` raw values are 0…3, so the last decimal digit holds the menu kind.
     private static let kindDigits = 10
 
-    /// The function's position in `MenuFunction.allCases`, plus 1, followed by the menu kind.
+    /// Room for “no variant” and the variants 0…998.
+    static let variantSlots = 1000
+
     var rawValue: Int {
         // Every case is part of allCases.
         let index = MenuFunction.allCases.firstIndex(of: function)!
-        return (index + 1) * Self.kindDigits + Int(menuKind.rawValue)
+        let variantPart = variant.map { $0 + 1 } ?? 0
+        return ((index + 1) * Self.variantSlots + variantPart) * Self.kindDigits + Int(menuKind.rawValue)
     }
 
-    init(function: MenuFunction, menuKind: FIMenuKind) {
+    init(function: MenuFunction, menuKind: FIMenuKind, variant: Int? = nil) {
+        precondition(variant.map { (0..<Self.variantSlots - 1).contains($0) } ?? true, "Variants are 0…998")
         self.function = function
         self.menuKind = menuKind
+        self.variant = variant
     }
 
     init?(rawValue: Int) {
-        let index = rawValue / Self.kindDigits - 1
-        guard MenuFunction.allCases.indices.contains(index),
+        let rest = rawValue / Self.kindDigits
+        let index = rest / Self.variantSlots - 1
+        let variantPart = rest % Self.variantSlots
+        guard rawValue > 0, MenuFunction.allCases.indices.contains(index),
               let menuKind = FIMenuKind(rawValue: UInt(rawValue % Self.kindDigits))
         else { return nil }
-        self.init(function: MenuFunction.allCases[index], menuKind: menuKind)
+        self.init(function: MenuFunction.allCases[index], menuKind: menuKind, variant: variantPart == 0 ? nil : variantPart - 1)
     }
 }

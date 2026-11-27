@@ -18,6 +18,7 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
     case newShellScript
     case newEmptyFile
     case makeSymbolicLink
+    case copyToFolder
     case makeExecutable
     case removeExecutable
     case ownerReadWrite
@@ -60,6 +61,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             LocalizedStringResource("New Empty File", table: "Shared", comment: "Name of a context menu function in the settings")
         case .makeSymbolicLink:
             LocalizedStringResource("Make Symbolic Link", table: "Shared", comment: "Name of a context menu function in the settings")
+        case .copyToFolder:
+            LocalizedStringResource("Copy To", table: "Shared", comment: "Name of a context menu function in the settings; copies items into chosen folders")
         case .makeExecutable:
             LocalizedStringResource("Make Executable (chmod +x)", table: "Shared", comment: "Name of a context menu function in the settings")
         case .removeExecutable:
@@ -112,6 +115,7 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
         case .newShellScript: "terminal"
         case .newEmptyFile: "doc"
         case .makeSymbolicLink: "link.badge.plus"
+        case .copyToFolder: "doc.on.doc"
         case .makeExecutable: "play.circle"
         case .removeExecutable: "play.slash"
         case .ownerReadWrite: "person"
@@ -140,6 +144,8 @@ nonisolated enum MenuFunction: String, CaseIterable, Codable, Sendable {
             nil
         case .openOnGitHub:
             LocalizedStringResource("https://github.com/name/Project", table: "Shared", comment: "Example of an opened repository page on github.com; translate the repository name")
+        case .copyToFolder:
+            LocalizedStringResource("Into chosen folders and network shares", table: "Shared", comment: "Example of what the function does")
         case .makeExecutable:
             LocalizedStringResource("chmod +x script.sh", table: "Shared", comment: "Example of a Terminal command; translate the file name")
         case .removeExecutable:

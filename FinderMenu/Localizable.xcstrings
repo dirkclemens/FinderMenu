@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ on “%@”" : {
+      "comment" : "Location of a destination folder on a network share; the placeholders are a path and a server name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ auf „%@“"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "comment" : "Button of the dialog that adds destination folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Folder…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner hinzufügen …"
+          }
+        }
+      }
+    },
     "Adds functions to the Finder context menu." : {
       "localizations" : {
         "de" : {
@@ -31,8 +63,29 @@
         }
       }
     },
+    "Choose the folders that “Copy To” offers." : {
+      "comment" : "Message of the dialog that adds destination folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die Ordner, die „Kopieren nach“ anbietet."
+          }
+        }
+      }
+    },
     "FinderMenu" : {
       "shouldTranslate" : false
+    },
+    "No destination folders yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Zielordner."
+          }
+        }
+      }
     },
     "Open Extension Settings…" : {
       "localizations" : {
@@ -60,6 +113,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere App …"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
           }
         }
       }

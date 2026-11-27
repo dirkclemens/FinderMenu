@@ -31,6 +31,29 @@ protocol FinderAction: Sendable {
 
     /// Runs the action for the selected items.
     func perform(on selection: FinderSelection)
+
+    /// Several menu items instead of one, e.g. one per destination folder. They appear in a
+    /// submenu titled ``title(for:)``. `nil`, the default, for a single item.
+    func variants(for selection: FinderSelection) -> [ActionVariant]?
+
+    /// Runs the variant with the index that ``variants(for:)`` gave it. By default, the same as
+    /// ``perform(on:)``.
+    func perform(on selection: FinderSelection, variant index: Int)
+}
+
+/// One of several menu items of a function, see ``FinderAction/variants(for:)``.
+struct ActionVariant {
+    /// Identifies the variant when Finder hands the chosen item back, 0…998.
+    let index: Int
+    let title: String
+    let image: NSImage?
+
+    /// A separator between variants.
+    static let separator = ActionVariant(index: -1, title: "", image: nil)
+
+    var isSeparator: Bool {
+        index < 0
+    }
 }
 
 extension FinderAction {
@@ -40,6 +63,14 @@ extension FinderAction {
 
     func image(for selection: FinderSelection) -> NSImage? {
         nil
+    }
+
+    func variants(for selection: FinderSelection) -> [ActionVariant]? {
+        nil
+    }
+
+    func perform(on selection: FinderSelection, variant index: Int) {
+        perform(on: selection)
     }
 }
 

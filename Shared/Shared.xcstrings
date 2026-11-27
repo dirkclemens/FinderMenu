@@ -100,6 +100,17 @@
         }
       }
     },
+    "Copy To" : {
+      "comment" : "Name of a context menu function in the settings; copies items into chosen folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren nach"
+          }
+        }
+      }
+    },
     "Copy “cd” Command" : {
       "comment" : "Name of a context menu function in the settings; cd is the Terminal command to change the folder",
       "localizations" : {
@@ -217,6 +228,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gruppe: Nur Lesen"
+          }
+        }
+      }
+    },
+    "Into chosen folders and network shares" : {
+      "comment" : "Example of what the function does",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In gewählte Ordner und Netzwerkfreigaben"
           }
         }
       }

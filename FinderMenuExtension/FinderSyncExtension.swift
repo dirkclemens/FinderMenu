@@ -46,7 +46,11 @@ final class FinderSyncExtension: FIFinderSync {
         let selection = FinderSelection.current(for: tag.menuKind)
         guard !selection.isEmpty else { return }
         logger.info("Running \(tag.function.rawValue, privacy: .public) for \(selection.count) item(s)")
-        tag.function.action.perform(on: selection)
+        if let variant = tag.variant {
+            tag.function.action.perform(on: selection, variant: variant)
+        } else {
+            tag.function.action.perform(on: selection)
+        }
     }
 
     // MARK: - Monitored directories

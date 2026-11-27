@@ -50,7 +50,7 @@ Die App braucht für neue Funktionen keine Änderung: Ihre Liste mit den Kästch
 5. Der Finder zeigt eine **Kopie** dieses Menüs an.
 6. Wählst du einen Eintrag, ruft der Finder `runAction(_:)` der Erweiterung auf. Am Tag des Eintrags erkennt die Erweiterung die Funktion. Sie ermittelt die Auswahl erneut und ruft `perform(on:)` der zugehörigen Aktion auf. Ändert die Funktion Dateien, legt `perform(on:)` dafür einen Auftrag ab und startet FinderMenuHelper, der ihn ausführt.
 
-> **Warum Tags?** In der Kopie, die der Finder anzeigt, bleiben nur einfache Eigenschaften der Menüeinträge erhalten: Titel, Symbol, Tag, Aktion und Untermenüs. `representedObject` und `target` gehen verloren. `MenuItemTag` speichert deshalb im Tag, welche Funktion gemeint ist und in welcher Art von Menü sie gewählt wurde: `(Position in MenuFunction.allCases + 1) × 10 + FIMenuKind`. Die Tags werden bei jedem Rechtsklick neu berechnet. Du kannst Funktionen also beliebig umsortieren und gruppieren und musst für neue Funktionen weder `MenuBuilder` noch `FinderSyncExtension` anfassen.
+> **Warum Tags?** In der Kopie, die der Finder anzeigt, bleiben nur einfache Eigenschaften der Menüeinträge erhalten: Titel, Symbol, Tag, Aktion und Untermenüs. `representedObject` und `target` gehen verloren. `MenuItemTag` speichert deshalb im Tag, welche Funktion gemeint ist, welche ihrer Varianten (siehe [Abschnitt 3](#mehrere-menüeinträge-varianten)) und in welcher Art von Menü sie gewählt wurde: `((Position in MenuFunction.allCases + 1) × 1000 + Variante + 1) × 10 + FIMenuKind`, mit 0 statt `Variante + 1` bei Funktionen ohne Varianten. Die Tags werden bei jedem Rechtsklick neu berechnet. Du kannst Funktionen also beliebig umsortieren und gruppieren und musst für neue Funktionen weder `MenuBuilder` noch `FinderSyncExtension` anfassen.
 
 ### Dateien
 
@@ -63,6 +63,7 @@ Gemeinsamer Code in `Shared/` (gehört zu allen drei Targets):
 | `MenuEntry.swift` | Bausteine des Menüs: Funktion, Untermenü, Trennlinie |
 | `SharedSettings.swift` | Einstellungen, die die App schreibt und die Erweiterung liest |
 | `TerminalApp.swift` | Bekannte Terminal-Apps, ihr Name und Symbol und die eingestellte App |
+| `DestinationFolder.swift` | Ein Zielordner von „Kopieren nach“; bei Netzwerkfreigaben mit Adresse der Freigabe |
 | `Permissions.swift` | Berechnet die POSIX-Rechte für das Untermenü „Berechtigungen“: wer (`PermissionClass`), was (`AccessLevel`) |
 | `HelperRequest.swift` | Ein Auftrag an FinderMenuHelper (`HelperRequest`) und die Warteschlange, über die die Erweiterung ihn übergibt (`HelperRequestQueue`) |
 | `Shell.swift` | Setzt Pfade für zsh und bash in Anführungszeichen; Kopierfunktionen und die Skripte des Helpers nutzen es |
@@ -77,7 +78,7 @@ Die Erweiterung in `FinderMenuExtension/`:
 | `FinderSyncExtension.swift` | Einstiegspunkt: beobachtet die Ordner, liefert das Menü und führt die gewählte Funktion aus |
 | `MenuFunction+Action.swift` | Ordnet jeder Funktion ihre Aktion zu |
 | `MenuBuilder.swift` | Baut aus dem Layout das Menü für die aktuelle Auswahl; enthält `MenuItemTag` |
-| `FinderAction.swift` | Die Protokolle `FinderAction` und `CopyAction` |
+| `FinderAction.swift` | Die Protokolle `FinderAction` und `CopyAction` sowie `ActionVariant` für Funktionen mit mehreren Menüeinträgen |
 | `HelperClient.swift` | Das Protokoll `HelperAction` für Funktionen, die Dateien ändern, und das Starten von FinderMenuHelper |
 | `FinderSelection.swift` | Die Auswahl (`FinderSelection`) und ein einzelnes Objekt daraus (`FinderItem`) |
 | `Clipboard.swift` | Schreibt Text in die Zwischenablage |
@@ -94,6 +95,7 @@ Die App in `FinderMenu/`:
 | `ContentView.swift` | Fenster der App: Status der Erweiterung und Liste der Funktionen |
 | `FunctionSettingsView.swift` | Liste der Funktionen mit Kästchen, aufgebaut aus `MenuLayout` |
 | `TerminalPicker.swift` | Auswahl der Terminal-App unter „In Terminal öffnen“ |
+| `DestinationFoldersEditor.swift` | Liste der Zielordner unter „Kopieren nach“ |
 | `SettingsStore.swift` | Hält die Einstellungen für die Oberfläche und speichert jede Änderung sofort |
 | `Localizable.xcstrings` | Texte der App |
 | `FinderMenu.entitlements` | Schreibrecht für den Einstellungsordner |
@@ -108,6 +110,9 @@ Das Hilfsprogramm in `FinderMenuHelper/`:
 | `PermissionChanges.swift` | Ändert die Rechte für das Untermenü „Berechtigungen“ |
 | `NewFiles.swift` | Vorlagen und Anlegen der Dateien von „Neue Datei“ |
 | `FinderWindows.swift` | Ordnet für „Neues Fenster“ zwei Finder-Fenster per AppleScript an; `WindowLayout` rechnet die Bildschirmhälften aus |
+| `FileTransfers.swift` | Kopiert für „Kopieren nach“, ohne zu überschreiben |
+| `Destinations.swift` | Findet einen Zielordner und verbindet seine Netzwerkfreigabe, falls nötig |
+| `BackgroundWork.swift` | Führt längere Arbeit im Hintergrund aus und zeigt dabei ein Fortschrittsfenster mit „Abbrechen“ |
 | `AdministratorLaunch.swift` | Schreibt das Skript für „Als Administrator starten“ und öffnet es im Terminal |
 | `NameDialog.swift` | Fragt nach dem Namen einer neuen Datei |
 | `FileNames.swift` | Freie Namen für neue Dateien, nummeriert wie im Finder |
@@ -121,6 +126,11 @@ Bei einer Datei im Benutzerordner sieht das Menü so aus:
 
 ```text
 Symbolischen Link erstellen
+Kopieren nach ▸
+    Projekte
+    Kunden
+    ───────────────────────────────
+    Ziele bearbeiten …
 Berechtigungen ▸
     Ausführbar machen (chmod +x)
     ───────────────────────────────
@@ -156,6 +166,7 @@ Neue Datei ▸
     Shell-Skript …
     Leere Datei …
 Symbolischen Link erstellen
+Kopieren nach ▸
 Berechtigungen ▸
 ───────────────────────────────
 Pfad kopieren
@@ -168,7 +179,7 @@ Weitere Kopieroptionen ▸
     Markdown-Link kopieren
 ```
 
-„Neues Fenster“ öffnet den Ordner in einem zweiten Finder-Fenster und teilt den Bildschirm zwischen beiden auf. Bei einer App oder einer ausführbaren Datei steht oben „Als Administrator starten“. „Neue Datei“ fragt nach dem Namen, legt die Datei im Ordner an und wählt sie im Finder aus; es erscheint bei genau einem Ordner, in den du schreiben darfst, auch beim Fensterhintergrund. Im Untermenü „Berechtigungen“ zeigt ein gefüllter Kreis, welche Rechte die Auswahl bereits hat; „Ausführbar machen“ fehlt bei Ordnern. Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
+„Neues Fenster“ öffnet den Ordner in einem zweiten Finder-Fenster und teilt den Bildschirm zwischen beiden auf. Bei einer App oder einer ausführbaren Datei steht oben „Als Administrator starten“. „Neue Datei“ fragt nach dem Namen, legt die Datei im Ordner an und wählt sie im Finder aus; es erscheint bei genau einem Ordner, in den du schreiben darfst, auch beim Fensterhintergrund. „Kopieren nach“ zeigt die Zielordner, die in der App eingetragen sind, und darunter „Ziele bearbeiten …“, das die App öffnet. Im Untermenü „Berechtigungen“ zeigt ein gefüllter Kreis, welche Rechte die Auswahl bereits hat; „Ausführbar machen“ fehlt bei Ordnern. Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
 
 Liegt das Objekt in einem Git-Repository mit Remote auf github.com, steht unter „In Terminal öffnen“ außerdem der Eintrag `„name/Projekt“ auf GitHub öffnen` mit dem Symbol des Standardbrowsers. Das gilt für den Ordner des Repositorys, für alles darin und für den Fensterhintergrund.
 
@@ -190,6 +201,10 @@ Im Kontextmenü des Finders anzeigen:
      ☑ Neue Markdown-Datei                Ohne Titel.md
      …
 ☑ Symbolischen Link erstellen          Bericht.pdf Symlink → Bericht.pdf
+☑ Kopieren nach                        In gewählte Ordner und Netzwerkfreigaben
+      📁 Projekte   ~/Projekte                                      ⊖
+      📁 Kunden     /Volumes/Austausch/Projekte/Kunden auf „nas.local“ ⊖
+      [Ordner hinzufügen …]
 ☑ Berechtigungen ›
      ☑ Ausführbar machen (chmod +x)       chmod +x Skript.sh
      ☑ Nicht mehr ausführbar (chmod -x)   chmod -x Skript.sh
@@ -331,7 +346,9 @@ Die Aktion beschreibt, *was* eine Funktion tut. Jede Aktion ist ein `struct`, da
 | `isAvailable(for:)` | Ob die Funktion für diese Auswahl angeboten wird | nein; ohne eigene Implementierung wird die Funktion immer angeboten |
 | `title(for:)` | Menütext; darf von der Auswahl abhängen | ja |
 | `image(for:)` | Bild statt des SF Symbols, etwa das Symbol einer App | nein; ohne eigene Implementierung erscheint `symbolName` der Funktion |
-| `perform(on:)` | Führt die Funktion aus | ja, bei `CopyAction` schon vorhanden |
+| `perform(on:)` | Führt die Funktion aus | ja, bei `CopyAction` und `HelperAction` schon vorhanden |
+| `variants(for:)` | Mehrere Menüeinträge in einem Untermenü statt einem, siehe unten | nein; ohne eigene Implementierung `nil`, also ein Eintrag |
+| `perform(on:variant:)` | Führt eine der Varianten aus | nein; ohne eigene Implementierung wie `perform(on:)` |
 
 `CopyAction` erweitert `FinderAction` für Funktionen, die Text kopieren. Statt `perform(on:)` implementierst du dort `text(for:)`. Das mitgelieferte `perform(on:)` legt diesen Text mit `Clipboard.copy(_:)` in die Zwischenablage. So bleiben Kopierfunktionen kurz und lassen sich testen, ohne die Zwischenablage anzufassen.
 
@@ -372,6 +389,31 @@ case .makeSymbolicLink:
 - **Dialoge:** Fragt der Helper etwas, etwa nach einem Namen, liefert die Aktion `activatesHelper = true`. Dann holt macOS den Helper beim Start nach vorn, sonst startet er im Hintergrund. `NewFileAction` und `NameDialog` zeigen, wie das geht; im `case` kommt der Dialog über den Parameter `askName` von `run(_:askName:)`, den Tests durch eine feste Antwort ersetzen.
 - **Zustand zeigen:** Häkchen (`state`) gehen in der Kopie des Menüs verloren, die der Finder anzeigt. `PermissionAction` zeigt den Zustand deshalb über `image(for:)`: ein gefüllter Kreis für die Rechte, die alle ausgewählten Objekte schon haben, sonst ein leerer.
 - **Warum der Umweg** nötig ist, steht in [Abschnitt 8](#dateien-ändern-nur-über-findermenuhelper).
+
+### Mehrere Menüeinträge: Varianten
+
+Manche Funktionen haben mehrere Einträge, deren Zahl erst beim Rechtsklick feststeht, etwa einen pro Zielordner bei „Kopieren nach“. Dafür liefert die Aktion mit `variants(for:)` eine Liste von `ActionVariant`s, jeweils mit `index`, `title` und `image`; `ActionVariant.separator` trennt Gruppen. `MenuBuilder` macht daraus ein Untermenü mit dem Titel von `title(for:)`. Wählt man einen Eintrag, ruft die Erweiterung `perform(on:variant:)` mit dessen `index` auf:
+
+```swift
+// FinderMenuExtension/Actions/TransferAction.swift, gekürzt
+func variants(for selection: FinderSelection) -> [ActionVariant]? {
+    let destinations = SharedSettings.load(from: settingsURL).destinations
+    var variants = destinations.prefix(Self.editVariant).enumerated().map { index, destination in
+        ActionVariant(index: index, title: Self.title(of: destination, among: destinations), image: Self.image(of: destination))
+    }
+    variants.append(.separator)
+    variants.append(ActionVariant(index: Self.editVariant, title: String(localized: "Edit Destinations…", comment: "…"), image: …))
+    return variants
+}
+
+func perform(on selection: FinderSelection, variant index: Int) {
+    // index ist der eines Zielordners oder editVariant
+}
+```
+
+- **Indizes** reichen von 0 bis 998, denn der Tag hat Platz für 999 Varianten (siehe „Warum Tags?“ in [Abschnitt 1](#was-bei-einem-rechtsklick-passiert)).
+- **Zwischen Menü und Auswahl** kann sich die Liste ändern, etwa wenn in der App ein Ordner wegfällt. Prüfe den Index deshalb in `perform(on:variant:)`.
+- **Ohne Einträge** (nur Trennlinien oder eine leere Liste) erscheint die Funktion nicht.
 
 ### Regeln
 
@@ -630,6 +672,7 @@ nonisolated enum MenuLayout {
             ]
         ),
         .function(.makeSymbolicLink),
+        .function(.copyToFolder),
         .submenu(
             LocalizedStringResource("Permissions", table: "Shared", comment: "Context menu item that opens a submenu with functions that change permissions"),
             symbolName: "lock",
@@ -886,12 +929,12 @@ Untermenüs haben in der Liste ein eigenes Kästchen. Es schaltet alle Funktione
 
 ### Eigene Einstellungen unter einer Funktion
 
-„In Terminal öffnen“ zeigt unter seinem Kästchen zusätzlich die Auswahl der Terminal-App (`TerminalPicker`). Solche Zusätze stehen in `FunctionToggle` in `FinderMenu/FunctionSettingsView.swift`:
+„In Terminal öffnen“ zeigt unter seinem Kästchen zusätzlich die Auswahl der Terminal-App (`TerminalPicker`), „Kopieren nach“ die Liste der Zielordner (`DestinationFoldersEditor`). Solche Zusätze stehen in `FunctionToggle` in `FinderMenu/FunctionSettingsView.swift`:
 
 ```swift
 if function == .openInTerminal {
     TerminalPicker()
-        .padding(.leading, 50)
+        .padding(.leading, 56)
         .disabled(!store.settings.isVisible(function))
 }
 ```
@@ -935,6 +978,8 @@ Die Erweiterung ändert deshalb keine Dateien. Sie behält nur Lesezugriff und �
 Das gilt auch für Skripte, die ein anderes Programm ausführen soll: „Als Administrator starten“ lässt den Helper ein `.command`-Skript schreiben und im Terminal öffnen. Aus der Erweiterung geschrieben, verweigerte das Terminal es.
 
 Auch AppleScript schickt der Helper ab: „Neues Fenster“ lässt den Finder zwei Fenster anordnen. Beim ersten Mal fragt macOS, ob FinderMenu den Finder steuern darf, mit der Begründung aus `NSAppleEventsUsageDescription` (Build-Einstellung `INFOPLIST_KEY_NSAppleEventsUsageDescription` des Targets FinderMenuHelper, übersetzt in `FinderMenuHelper/InfoPlist.xcstrings`). Die Erlaubnis lässt sich unter Systemeinstellungen > Datenschutz & Sicherheit > Automation zurücknehmen. Ohne sie öffnet der Helper den Ordner normal und erklärt in einem Dialog, wo man sie erteilt.
+
+Zielordner auf Netzwerkfreigaben verbindet der Helper selbst, wenn die Freigabe nicht verbunden ist: mit `NetFSMountURLSync` wie „Mit Server verbinden“ im Finder, mit dem Passwort aus dem Schlüsselbund oder einem Dialog, der danach fragt. Dafür speichert `DestinationFolder` außer dem Pfad die Adresse der Freigabe (`smb://nas.local/Austausch`) und den Pfad darin; die App liest beides beim Hinzufügen aus den Eigenschaften des Volumes (`volumeURLForRemountingKey`). So findet der Helper den Ordner auch, wenn die Freigabe unter einem anderen Namen eingehängt ist, etwa `/Volumes/Austausch-1`. Die App selbst darf die Ordner in ihrer Sandbox nicht ansehen und zeigt deshalb nur, ob sie lokal oder im Netzwerk liegen.
 
 Der Helper hat die Rechte des angemeldeten Benutzers, nicht mehr. Aufträge ablegen kann nur, wer in den Container der Erweiterung schreiben darf: die Erweiterung selbst und Programme ohne Sandbox, die die Dateien ohnehin direkt ändern könnten.
 
@@ -1001,7 +1046,7 @@ FinderMenu speichert seine Einstellungen deshalb selbst, in `~/Library/Applicati
 - Die Erweiterung liest die Datei bei jedem Rechtsklick neu. Änderungen in der App gelten deshalb sofort.
 - Der Code in `Shared/` ist mit `nonisolated` markiert, weil die App ihren Code standardmäßig auf dem Main Actor ausführt (`SWIFT_DEFAULT_ACTOR_ISOLATION`), die Erweiterung aber nicht. So verhält er sich in beiden Targets gleich. Neue Typen in `Shared/` brauchen deshalb ebenfalls `nonisolated`.
 
-Bisher gibt es zwei Einstellungen: `terminalBundleIdentifier` (die Terminal-App) und `hiddenFunctions` (siehe [Abschnitt 7](#7-funktionen-ein--und-ausschalten)). Eine neue Einstellung kommt in drei Schritten dazu:
+Bisher gibt es drei Einstellungen: `terminalBundleIdentifier` (die Terminal-App), `hiddenFunctions` (siehe [Abschnitt 7](#7-funktionen-ein--und-ausschalten)) und `destinationFolders` (die Zielordner von „Kopieren nach“). Eine neue Einstellung kommt in drei Schritten dazu:
 
 1. **Eigenschaft ergänzen.** Füge sie `SharedSettings` als Optional hinzu, damit ältere Dateien ohne diesen Wert weiter gelesen werden können. `nil` steht für den Standardwert:
 
@@ -1112,6 +1157,7 @@ Projekt
 10. „Neue Datei“ im Fensterhintergrund und an einem markierten Ordner prüfen: Der Dialog kommt nach vorn und schlägt „Ohne Titel.txt“ vor, der Name ohne Endung ist markiert. Die neue Datei ist danach ausgewählt; ein Shell-Skript läuft sofort (`./Ohne\ Titel.sh`). Ein vergebener Name meldet einen Fehler, statt die Datei zu überschreiben. Bei Dateien und in `/System` fehlt das Untermenü.
 11. „Als Administrator starten“ an einer App (etwa TextEdit) und an einem ausführbaren Skript prüfen: Die eingestellte Terminal-App öffnet sich, zeigt den Befehl und fragt nach dem Passwort. Bei Dokumenten, Ordnern und nicht ausführbaren Skripten fehlt der Eintrag.
 12. „Neues Fenster“ in einem Finder-Fenster prüfen: Beim ersten Mal fragt macOS, ob FinderMenu den Finder steuern darf. Danach teilen sich das aktuelle und das neue Fenster den Bildschirm, nebeneinander oder übereinander, ohne Menüleiste und Dock zu überdecken. Auf einem zweiten Bildschirm nutzen sie dessen Fläche. Lehnst du die Frage ab, öffnet sich der Ordner normal, und ein Dialog erklärt, wo die Erlaubnis zu erteilen ist.
+13. „Kopieren nach“ prüfen: In der App Zielordner hinzufügen, darunter einen auf einer Netzwerkfreigabe. Im Finder erscheinen sie unter „Kopieren nach“. Eine Datei zweimal kopieren ergibt „Bericht 2.pdf“; einen Ordner in sich selbst zu kopieren meldet einen Fehler. Bei getrennter Freigabe verbindet FinderMenu sie zuerst. Dauert das Kopieren länger als eine halbe Sekunde, zeigt ein Fenster den Fortschritt, und „Abbrechen“ stoppt nach dem aktuellen Objekt. „Ziele bearbeiten …“ öffnet die App.
 
 ### 10.3 Protokoll lesen
 
@@ -1183,6 +1229,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 | Funktion, die Dateien ändert, tut nichts | Im Protokoll nach „Could not start FinderMenuHelper“ oder „Dropped the outdated request“ suchen ([Abschnitt 10.3](#103-protokoll-lesen)). Fehlt `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app`, ist das Target FinderMenuHelper nicht eingebettet (Kopierphase „Embed Helper“ des Targets FinderMenu). |
 | „Als Administrator starten“ öffnet kein Terminal | Im Protokoll (Kategorie `Helper`) steht der Grund. Die eingestellte Terminal-App muss `.command`-Skripte öffnen können (Terminal, iTerm, WezTerm); sonst nimmt der Helper Terminal. |
 | „Neues Fenster“ ordnet nichts an | FinderMenu darf den Finder nicht steuern: unter Systemeinstellungen > Datenschutz & Sicherheit > Automation bei FinderMenu den Finder einschalten. Zum erneuten Fragen: `tccutil reset AppleEvents de.adcore.FinderMenu.Helper`. |
+| „Kopieren nach“ meldet einen fehlenden Ordner | Der Zielordner wurde umbenannt, verschoben oder gelöscht. In der App entfernen und neu hinzufügen. Bei Netzwerkfreigaben nennt die Meldung den Server, wenn die Verbindung scheitert. |
 | „Auf GitHub öffnen“ fehlt | Das Repository hat keinen Remote auf github.com (prüfen mit `git remote -v`), der Remote verwendet einen SSH-Alias aus `~/.ssh/config` oder einen GitHub-Enterprise-Server, oder ein Objekt der Auswahl liegt außerhalb des Repositorys (siehe [Abschnitt 12](#wie-auf-github-öffnen-das-repository-findet)). |
 | Einstellung wird nicht übernommen | Zeigt die App beim Ändern einen Fehler, fehlt ihr Schreibzugriff auf den Einstellungsordner. Sonst prüfen, was in `~/Library/Application Support/de.adcore.FinderMenu/Settings.plist` steht. |
 | Menü zeigt einen alten Stand | Eine andere Kopie der App ist angemeldet ([Abschnitt 10.5](#105-registrierung-prüfen)). |
@@ -1218,6 +1265,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 | Als Administrator starten | `launchAsAdministrator` | `LaunchAsAdministratorAction.swift`; gestartet von FinderMenuHelper | genau eine App oder ausführbare Datei, nicht der Fensterhintergrund | Öffnet in der eingestellten Terminal-App ein Skript, das in den Ordner wechselt und `sudo -- <Programm>` ausführt; bei Apps das Programm im Paket, z. B. `TextEdit.app/Contents/MacOS/TextEdit`. Das Terminal fragt nach dem Passwort; schließt du es, endet auch das Programm |
 | Neue Datei: Textdatei, Markdown-Datei, Shell-Skript, Leere Datei | `newTextFile`, `newMarkdownFile`, `newShellScript`, `newEmptyFile` | `NewFileAction.swift`; angelegt von FinderMenuHelper | genau ein Ordner, in den der Benutzer schreiben darf, auch Fensterhintergrund und Seitenleiste | Fragt nach dem Namen (Vorschlag „Ohne Titel.txt“), legt die Datei leer an, wählt sie im Finder aus; das Shell-Skript beginnt mit `#!/bin/zsh` und ist ausführbar |
 | Symbolischen Link erstellen | `makeSymbolicLink` | `MakeSymbolicLinkAction.swift`; erstellt von FinderMenuHelper | markierte Objekte, nicht Fensterhintergrund oder Seitenleiste; nicht auf schreibgeschützten Volumes; auch mehrere | Legt neben jedem Objekt einen Link an, der es über seinen Namen findet, z. B. `Bericht.pdf Symlink` → `Bericht.pdf`, und wählt ihn im Finder aus |
+| Kopieren nach | `copyToFolder` | `TransferAction.swift`; kopiert von FinderMenuHelper | markierte Objekte, nicht Fensterhintergrund oder Seitenleiste; auch mehrere | Ein Eintrag pro Zielordner aus der App, dazu „Ziele bearbeiten …“. Kopiert ohne zu überschreiben: belegte Namen bekommen eine Nummer wie bei „Beide behalten“ im Finder. Verbindet Netzwerkfreigaben bei Bedarf, zeigt bei längerem Kopieren den Fortschritt und lässt sich abbrechen |
 | Ausführbar machen (chmod +x) | `makeExecutable` | `PermissionAction.swift` (`ExecutableAction`); geändert von FinderMenuHelper | eigene Dateien auf beschreibbaren Volumes, nicht Ordner oder Pakete; nur wenn der Eigentümer eine davon noch nicht ausführen darf | Wie `chmod +x`: Ausführrecht für alle, außer was die umask ausschließt |
 | Nicht mehr ausführbar (chmod -x) | `removeExecutable` | ebenso | wie oben; nur wenn eine der Dateien ausführbar ist | Wie `chmod -x` |
 | Eigentümer, Gruppe, Alle anderen: Lesen & Schreiben, Nur Lesen, Keine Rechte | `ownerReadWrite` … `everyoneNoAccess` (9 Fälle) | `PermissionAction.swift`; geändert von FinderMenuHelper | eigene Dateien und Ordner auf beschreibbaren Volumes, auch Fensterhintergrund und mehrere | Setzt Lesen/Schreiben der Klasse wie das Informationsfenster des Finders; Ordner bekommen mit dem Lesen auch das Öffnen (`x`), Dateien behalten ihr Ausführrecht, außer bei „Keine Rechte“ |

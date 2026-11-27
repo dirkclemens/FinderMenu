@@ -105,6 +105,11 @@ private struct FunctionToggle: View {
                     .padding(.leading, 56)
                     .disabled(!store.settings.isVisible(function))
             }
+            if function == .copyToFolder {
+                DestinationFoldersEditor()
+                    .padding(.leading, 56)
+                    .disabled(!store.settings.isVisible(function))
+            }
         }
     }
 }

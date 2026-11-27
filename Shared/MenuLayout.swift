@@ -31,6 +31,7 @@ nonisolated enum MenuLayout {
             ]
         ),
         .function(.makeSymbolicLink),
+        .function(.copyToFolder),
         .submenu(
             LocalizedStringResource("Permissions", table: "Shared", comment: "Context menu item that opens a submenu with functions that change permissions"),
             symbolName: "lock",

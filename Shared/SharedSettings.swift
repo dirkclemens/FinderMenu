@@ -17,6 +17,14 @@ nonisolated struct SharedSettings: Codable, Equatable, Sendable {
     /// `nil` if all are switched on.
     var hiddenFunctions: [String]?
 
+    /// The folders that “Copy To” offers, in menu order; `nil` if there are none yet.
+    var destinationFolders: [DestinationFolder]?
+
+    /// ``destinationFolders``, empty if there are none.
+    var destinations: [DestinationFolder] {
+        destinationFolders ?? []
+    }
+
     static let fileURL = URL(filePath: HomeDirectory.path)
         .appending(path: "Library/Application Support/de.adcore.FinderMenu/Settings.plist")
 

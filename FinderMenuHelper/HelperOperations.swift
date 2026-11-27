@@ -36,6 +36,20 @@ enum HelperOperations {
             return [try NewFiles.create(named: name, from: template, in: folder)]
         case .makeSymbolicLink:
             return try SymbolicLinks.make(for: items)
+        case .copyToFolder:
+            guard let argument = request.argument,
+                  let destination = try? JSONDecoder().decode(DestinationFolder.self, from: Data(argument.utf8))
+            else { throw HelperError.unsupported(request.function) }
+            do {
+                // The helper runs its requests on the main thread.
+                _ = try MainActor.assumeIsolated {
+                    try BackgroundWork.run(title: String(localized: request.function.name)) { progress in
+                        try FileTransfers.copy(items, to: destination, progress: progress)
+                    }
+                }
+            } catch TransferError.cancelled {
+                return []
+            }
         case .makeExecutable:
             try PermissionChanges.makeExecutable(items)
         case .removeExecutable:

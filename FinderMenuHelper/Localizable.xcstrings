@@ -13,12 +13,56 @@
       }
     },
     "Cancel" : {
-      "comment" : "Button that closes the dialog without creating a file",
+      "comment" : "Button that closes a dialog or stops an operation",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancelled." : {
+      "comment" : "Error message when the user cancelled",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgebrochen."
+          }
+        }
+      }
+    },
+    "Connecting to “%@”…" : {
+      "comment" : "Progress message while a network share is connected; the placeholder is a server name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde mit „%@“ …"
+          }
+        }
+      }
+    },
+    "Copying %lld of %lld to “%@”…" : {
+      "comment" : "Progress message; the placeholders count the items and name the folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere %lld von %lld nach „%@“ …"
+          }
+        }
+      }
+    },
+    "Copying “%@” to “%@”…" : {
+      "comment" : "Progress message; the placeholders are an item and a folder name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere „%@“ nach „%@“ …"
           }
         }
       }
@@ -30,6 +74,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erstellen"
+          }
+        }
+      }
+    },
+    "FinderMenu couldn’t connect to “%@” (error %lld)." : {
+      "comment" : "Error message; the placeholders are a server name and an error number",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinderMenu konnte keine Verbindung zu „%@“ herstellen (Fehler %lld)."
           }
         }
       }
@@ -56,6 +111,17 @@
         }
       }
     },
+    "Stopping after the current item…" : {
+      "comment" : "Progress message after the user clicked Cancel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppe nach dem aktuellen Objekt …"
+          }
+        }
+      }
+    },
     "The file will be created in “%@”." : {
       "comment" : "Message of the dialog that asks for the name of a new file; the placeholder is a folder name",
       "localizations" : {
@@ -67,6 +133,17 @@
         }
       }
     },
+    "The folder “%@” doesn’t exist. Choose it again in FinderMenu." : {
+      "comment" : "Error message; the placeholder is the name of a destination folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Ordner „%@“ gibt es nicht. Wähle ihn in FinderMenu neu aus."
+          }
+        }
+      }
+    },
     "Untitled" : {
       "comment" : "Suggested name of a new file, as in TextEdit",
       "localizations" : {
@@ -74,6 +151,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ohne Titel"
+          }
+        }
+      }
+    },
+    "“%@” can’t be copied into itself." : {
+      "comment" : "Error message; the placeholder is the name of a folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann nicht in sich selbst kopiert werden."
           }
         }
       }

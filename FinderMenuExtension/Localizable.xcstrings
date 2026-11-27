@@ -188,6 +188,17 @@
         }
       }
     },
+    "Copy To" : {
+      "comment" : "Context menu item that opens a submenu with destination folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren nach"
+          }
+        }
+      }
+    },
     "Copy “cd” Command" : {
       "comment" : "Context menu item, one folder selected; cd is the Terminal command to change the folder",
       "localizations" : {
@@ -195,6 +206,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„cd“-Befehl kopieren"
+          }
+        }
+      }
+    },
+    "Edit Destinations…" : {
+      "comment" : "Last item of the Copy To submenu; opens the FinderMenu app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziele bearbeiten …"
           }
         }
       }

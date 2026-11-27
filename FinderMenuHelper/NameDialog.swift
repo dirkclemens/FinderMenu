@@ -27,7 +27,7 @@ enum NameDialog {
         alert.informativeText = String(localized: "The file will be created in “\(folder.lastPathComponent)”.", comment: "Message of the dialog that asks for the name of a new file; the placeholder is a folder name")
         alert.icon = MainApplication.icon
         alert.addButton(withTitle: String(localized: "Create", comment: "Button that creates the new file"))
-        alert.addButton(withTitle: String(localized: "Cancel", comment: "Button that closes the dialog without creating a file"))
+        alert.addButton(withTitle: String(localized: "Cancel", comment: "Button that closes a dialog or stops an operation"))
 
         let field = NSTextField(string: suggestion)
         field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
