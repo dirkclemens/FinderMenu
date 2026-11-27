@@ -18,6 +18,7 @@
       "path": "FinderMenuExtension",
       "target-membership": [
         "FinderMenuExtension",
+        "FinderMenuTests",
       ],
       "membership-exceptions": [
         {
@@ -25,19 +26,59 @@
           "exclusions": [
             "Info.plist",
           ],
+        }, {
+          "target": "FinderMenuTests",
+          "exclusions": [
+            "Info.plist",
+            "Localizable.xcstrings",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "FinderMenuHelper",
+      "target-membership": [
+        "FinderMenuHelper",
+        "FinderMenuTests",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "FinderMenuTests",
+          "exclusions": [
+            "FinderMenuHelper.swift",
+            "InfoPlist.xcstrings",
+            "Localizable.xcstrings",
+          ],
         },
       ],
     },
-    { "kind": "folder", "path": "FinderMenuHelper", "target-membership": [ "FinderMenuHelper" ] },
+    { "kind": "folder", "path": "FinderMenuTests", "target-membership": [ "FinderMenuTests" ] },
     { "kind": "folder", "path": "Docs" },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "FinderMenu", "FinderMenuExtension", "FinderMenuHelper" ] },
     {
+      "kind": "folder",
+      "path": "Shared",
+      "target-membership": [
+        "FinderMenu",
+        "FinderMenuExtension",
+        "FinderMenuHelper",
+        "FinderMenuTests",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "FinderMenuTests",
+          "exclusions": [
+            "Shared.xcstrings",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/FinderMenu.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/FinderMenuExtension.appex", "id": "000000000000000000000121", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "FinderMenu/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
         { "path": "<PRODUCTS>/FinderMenuHelper.app", "id": "000000000000000000000122", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "FinderMenu/copy/Embed Helper", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/FinderMenuTests.xctest", "id": "000000000000000000000123", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
@@ -152,6 +193,30 @@
         "SUPPORTED_PLATFORMS": "macosx",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "5.0",
+      },
+    }, {
+      "name": "FinderMenuTests",
+      "id": "000000000000000400000000",
+      "product": "Products/FinderMenuTests.xctest",
+      "product-type": "bundle.unit-test",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "de.adcore.FinderMenuTests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "macosx",
+        "SUPPORTED_PLATFORMS": "macosx",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_EMIT_LOC_STRINGS": "NO",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",
       },

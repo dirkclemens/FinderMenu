@@ -21,12 +21,13 @@ Diese Anleitung erklärt, wie die Finder-Erweiterung von FinderMenu aufgebaut is
 
 ## 1. Überblick
 
-FinderMenu besteht aus drei Targets und gemeinsamem Code:
+FinderMenu besteht aus drei Targets, gemeinsamem Code und Tests:
 
 - **FinderMenu** ist die App. Sie zeigt an, ob die Erweiterung eingeschaltet ist, und enthält die Einstellungen: welche Funktionen im Kontextmenü erscheinen und welche Terminal-App Ordner öffnet. Für das Kontextmenü muss sie nicht laufen.
 - **FinderMenuExtension** ist eine *Finder-Sync-Erweiterung*. Sie liefert die Menüeinträge und führt sie aus. Sie läuft als eigener Prozess im Hintergrund, nicht im Finder selbst. Stürzt sie ab, bleibt der Finder davon unberührt.
 - **FinderMenuHelper** ist ein Hilfsprogramm ohne Dock-Symbol in `FinderMenu.app/Contents/Helpers`. Es führt die Funktionen aus, die Dateien ändern, denn in der Sandbox der Erweiterung geht das nicht sinnvoll (siehe [Abschnitt 8](#dateien-ändern-nur-über-findermenuhelper)). Die Erweiterung startet es für jeden Auftrag; danach beendet es sich wieder.
-- **`Shared/`** gehört zu allen drei Targets. Dort steht, welche Funktionen es gibt, wie das Menü aufgebaut ist und wie Aufträge an FinderMenuHelper aussehen. So verwenden alle dieselbe Liste.
+- **`Shared/`** gehört zu allen drei Targets und zu den Tests. Dort steht, welche Funktionen es gibt, wie das Menü aufgebaut ist und wie Aufträge an FinderMenuHelper aussehen. So verwenden alle dieselbe Liste.
+- **FinderMenuTests** enthält die automatischen Tests. Es kompiliert den Code aus `Shared/`, `FinderMenuExtension/` und `FinderMenuHelper/` selbst mit und läuft ohne App und ohne Sandbox (siehe [Abschnitt 10.1](#101-automatische-tests)).
 
 ### Die Bausteine einer Funktion
 
@@ -119,6 +120,16 @@ Das Hilfsprogramm in `FinderMenuHelper/`:
 | `ErrorAlert.swift` | Meldet einen Fehler in einem Dialog; `MainApplication.icon` liefert das App-Symbol für die Dialoge |
 | `Localizable.xcstrings` | Texte des Hilfsprogramms auf Englisch und Deutsch |
 | `InfoPlist.xcstrings` | Deutsche Fassung der Begründung, mit der macOS fragt, ob FinderMenu den Finder steuern darf |
+
+Die Tests in `FinderMenuTests/` (siehe [Abschnitt 10.1](#101-automatische-tests)):
+
+| Datei | Aufgabe |
+|---|---|
+| `Support/TemporaryFolder.swift` | Ein temporärer Ordner pro Test; er wird danach gelöscht |
+| `Support/SampleItems.swift` | Beispieldateien wie `Bericht.pdf`, `Ordner mit Leerzeichen/` und `Test.app/`, dazu `select(_:)` für eine Auswahl |
+| `Support/Menus.swift` | `buildMenu(for:)` baut das Menü wie die Erweiterung, `describe(_:)` schreibt es als Text |
+| `Support/Processes.swift` | Startet Programme wie zsh, git und osacompile |
+| `…Tests.swift` | Eine Datei pro Thema, etwa `MenuTests.swift`, `CopyActionTests.swift` oder `TransferTests.swift` |
 
 ### Das Menü im Finder
 
@@ -288,7 +299,7 @@ struct CopyFileURLAction: CopyAction {
 - **`text(for:)`:** Liefert eine Zeile pro Objekt, wie alle Kopierfunktionen.
 - **`isAvailable(for:)`:** Fehlt hier, deshalb wird die Funktion immer angeboten. Wie du eine Funktion auf bestimmte Dateitypen oder Ordner beschränkst, steht in [Abschnitt 5](#5-funktionen-abhängig-von-dateityp-ordner-oder-ort).
 
-`FinderMenuExtension` ist ein *synchronisierter Ordner*: Alles, was darin liegt, gehört automatisch zum Target **FinderMenuExtension**. Projekteinstellungen musst du nicht anpassen. Umgekehrt landet aber auch jede andere Datei aus diesem Ordner im Target. Notizen und Dokumentation gehören deshalb nach `Docs/`.
+`FinderMenuExtension` ist ein *synchronisierter Ordner*: Alles, was darin liegt, gehört automatisch zum Target **FinderMenuExtension** und zum Test-Target **FinderMenuTests**. Projekteinstellungen musst du nicht anpassen. Umgekehrt landet aber auch jede andere Datei aus diesem Ordner in beiden Targets. Notizen und Dokumentation gehören deshalb nach `Docs/`.
 
 ### Schritt 3: Aktion zuordnen
 
@@ -322,7 +333,7 @@ Baue das Projekt in Xcode (⌘B). Xcode trägt die neuen Texte dabei in die Kata
 
 ### Schritt 6: Ausprobieren
 
-Titel und kopierten Text prüfst du in Sekunden ohne Finder, siehe [Abschnitt 10.1](#101-ohne-finder-ausprobieren). Im Finder selbst startest du das Schema **FinderMenu** (⌘R), startest den Finder neu (`killall Finder`) und klickst eine Datei mit der rechten Maustaste an. Die App zeigt die neue Funktion mit eingeschaltetem Kästchen.
+Titel und kopierten Text prüfst du mit einem Test und ⌘U, siehe [Abschnitt 10.1](#101-automatische-tests). Einige Tests zählen alle Funktionen in Menüreihenfolge auf; sie schlagen fehl, bis du die neue Funktion dort ergänzt. Ohne Test geht es mit einem kleinen Skript, siehe [Abschnitt 10.2](#102-ohne-finder-ausprobieren). Im Finder selbst startest du das Schema **FinderMenu** (⌘R), startest den Finder neu (`killall Finder`) und klickst eine Datei mit der rechten Maustaste an. Die App zeigt die neue Funktion mit eingeschaltetem Kästchen.
 
 ---
 
@@ -424,7 +435,7 @@ func perform(on selection: FinderSelection, variant index: Int) {
 - **Keinen Zustand speichern.** Aktionen werden bei Bedarf neu angelegt und dürfen sich nichts merken; das Protokoll verlangt deshalb `Sendable`. Konstanten sind in Ordnung, veränderliche Eigenschaften nicht.
 - **Keine Fenster.** Die Erweiterung hat keine eigene Oberfläche. Funktionen arbeiten still, und das Ergebnis landet zum Beispiel in der Zwischenablage oder in einer anderen App. Nur FinderMenuHelper meldet Fehler in einem Dialog.
 - **Längere Arbeit auslagern.** `perform(on:)` bekommt die Auswahl als Wert, der auch später gültig bleibt. Dauert eine Funktion länger, verlagere die Arbeit mit `Task.detached { … }` in den Hintergrund, damit die Erweiterung weiter auf Rechtsklicks reagiert.
-- **Probleme protokollieren**, statt sie zu verschlucken, mit `Logger` (siehe [Abschnitt 10.3](#103-protokoll-lesen)).
+- **Probleme protokollieren**, statt sie zu verschlucken, mit `Logger` (siehe [Abschnitt 10.4](#104-protokoll-lesen)).
 - **Sandbox beachten.** Was eine Funktion darf und was nicht, steht in [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist). Dateien ändert die Erweiterung nie selbst, sondern über FinderMenuHelper.
 
 ### Beispiel: eine Aktion, die nicht kopiert
@@ -1102,9 +1113,37 @@ Mehr zu String-Katalogen: [Localizing and varying text with a string catalog](ht
 
 ## 10. Testen und Fehlersuche
 
-### 10.1 Ohne Finder ausprobieren
+### 10.1 Automatische Tests
 
-Titel, Verfügbarkeit und kopierte Texte lassen sich ohne Finder prüfen: Die Aktionen sind normales Swift, und `CopyAction` trennt den Text vom Kopieren. Im Terminal, im Projektordner:
+Das Target **FinderMenuTests** prüft die Funktionen ohne Finder, mit [Swift Testing](https://developer.apple.com/documentation/testing): Verfügbarkeit, Titel und Texte der Aktionen, den Aufbau des Menüs samt Tags, die Einstellungen und alles, was der Helper an Dateien ändert.
+
+- **Starten:** Schema **FinderMenu** wählen und ⌘U drücken. Einzelne Tests startest du mit der Raute neben `@Test` oder im Test-Navigator (⌘6). Im Terminal, im Projektordner: `xcodebuild test -scheme FinderMenu -destination 'platform=macOS'`.
+- **Aufbau:** Die Tests laufen ohne Host-App und ohne Sandbox. FinderMenuTests kompiliert dafür den Code aus `Shared/`, `FinderMenuExtension/` und `FinderMenuHelper/` selbst mit; ein `@testable import` ist nicht nötig. Ausgenommen sind der Einstiegspunkt des Helpers, die `Info.plist` der Erweiterung und die String-Kataloge (`membership-exceptions` in `project.xcproj`). Neue Dateien in diesen Ordnern gehören automatisch dazu.
+- **Schema:** Xcode nimmt Tests ohne Host-App nicht von selbst in das Schema der App auf. Das geteilte Schema `FinderMenu.xcodeproj/xcshareddata/xcschemes/FinderMenu.xcscheme` enthält sie deshalb ausdrücklich.
+- **Echtes Dateisystem:** Jeder Test arbeitet in einem eigenen temporären Ordner, der danach gelöscht wird. Ein Skript, das der Helper ausführbar macht, läuft im Test also wirklich. Die Einstellungen der App lesen die Tests nur, etwa für die Zielordner unter „Kopieren nach“.
+- **Englische Texte:** Die String-Kataloge gehören nicht zum Test-Target. Die Tests vergleichen deshalb die englischen Texte aus dem Code, unabhängig von der Sprache von macOS.
+- **Nicht abgedeckt:** das Kontextmenü im Finder selbst, das Öffnen der Terminal-App, das Anordnen der Fenster (die AppleScripts werden nur gegen das Wörterbuch des Finders übersetzt, nicht ausgeführt), echte Netzwerkfreigaben und die Oberfläche der App. Das prüfst du im Finder, siehe [Abschnitt 10.3](#103-im-finder-testen).
+
+Ein Test für „Datei-URL kopieren“ aus [Abschnitt 2](#2-schnellstart-eine-neue-funktion-in-sechs-schritten) gehört in `FinderMenuTests/CopyActionTests.swift`:
+
+```swift
+@Test("Copy File URL")
+func copyFileURL() {
+    let action = CopyFileURLAction()
+    #expect(action.title(for: select(items.pdf)) == "Copy File URL")
+    #expect(action.title(for: select(items.pdf, items.folder)) == "Copy 2 File URLs")
+    #expect(action.text(for: select(items.pdf)) == items.pdf.absoluteString)
+}
+```
+
+- **`items`** sind die Beispieldateien der Testgruppe (`SampleItems`); **`select(_:)`** macht daraus eine Auswahl wie im Finder.
+- **Menüreihenfolge:** Einige Tests in `MenuTests.swift` zählen alle Funktionen in Menüreihenfolge auf, mit Aktion und Namen, und vergleichen ganze Menüs. Sie schlagen fehl, bis du die neue Funktion dort ergänzt. Das ist gewollt: So fällt jede Änderung am Menü auf.
+- **Funktionen, die Dateien ändern:** `HelperOperations.run(_:)` mit einem `HelperRequest` aufrufen und das Ergebnis im temporären Ordner prüfen, wie in `SymbolicLinkTests.swift`.
+- **Dateirechte:** Tests, die die Rechte neu angelegter Dateien prüfen, gehören in `FilePermissionTests`. Diese Tests laufen nacheinander, weil „Ausführbar machen“ kurz die umask verstellt.
+
+### 10.2 Ohne Finder ausprobieren
+
+Für einen schnellen Blick ohne Test genügt ein kleines Skript. Titel, Verfügbarkeit und kopierte Texte lassen sich so ohne Finder prüfen: Die Aktionen sind normales Swift, und `CopyAction` trennt den Text vom Kopieren. Im Terminal, im Projektordner:
 
 ```sh
 TRY=$(mktemp -d)
@@ -1147,7 +1186,7 @@ Projekt
 - **Ausgeschaltete Funktionen erscheinen trotzdem**, weil der Test die Einstellungen nicht auswertet; das übernimmt im Finder `MenuBuilder`.
 - **Die Zwischenablage bleibt unberührt.**
 
-### 10.2 Im Finder testen
+### 10.3 Im Finder testen
 
 1. Schema **FinderMenu** wählen und starten (⌘R).
 2. Im Fenster der App prüfen, ob die Erweiterung eingeschaltet ist; sonst über „Erweiterungseinstellungen öffnen …“ einschalten.
@@ -1164,7 +1203,7 @@ Projekt
 13. „Kopieren nach“ prüfen: In der App Zielordner hinzufügen, darunter einen auf einer Netzwerkfreigabe. Im Finder erscheinen sie unter „Kopieren nach“. Eine Datei zweimal kopieren ergibt „Bericht 2.pdf“; einen Ordner in sich selbst zu kopieren meldet einen Fehler. Bei getrennter Freigabe verbindet FinderMenu sie zuerst. Dauert das Kopieren länger als eine halbe Sekunde, zeigt ein Fenster den Fortschritt, und „Abbrechen“ stoppt nach dem aktuellen Objekt. „Ziele bearbeiten …“ öffnet die App.
 14. „Bewegen nach“ prüfen: Das Original verschwindet und liegt danach im Zielordner, ein belegter Name bekommt eine Nummer. Ein Objekt, das schon im Zielordner liegt, bleibt unverändert. Bei Objekten in `/System` oder `/etc` fehlt der Eintrag, weil sie ihren Ordner nicht verlassen dürfen. Zwischen zwei Volumes kopiert FinderMenu erst vollständig und löscht dann das Original. Rückgängig machen (⌘Z) im Finder gibt es dafür nicht.
 
-### 10.3 Protokoll lesen
+### 10.4 Protokoll lesen
 
 Die Erweiterung schreibt ins Systemprotokoll, wenn sie startet und wenn sie eine Funktion ausführt:
 
@@ -1191,11 +1230,11 @@ logger.error("Could not read \(item.path, privacy: .public): \(error.localizedDe
 
 Variable Werte erscheinen im Protokoll als `<private>`, solange sie nicht mit `privacy: .public` markiert sind. Markiere nur Werte so, die jeder lesen darf.
 
-### 10.4 Debugger
+### 10.5 Debugger
 
 Nach dem ersten Rechtsklick läuft der Prozess `FinderMenuExtension`. In Xcode hängst du dich mit **Debug ▸ Attach to Process by PID or Name…** und dem Namen `FinderMenuExtension` an ihn an. Danach halten Breakpoints in `menu(for:)`, `isAvailable(for:)` oder `perform(on:)` an.
 
-### 10.5 Registrierung prüfen
+### 10.6 Registrierung prüfen
 
 Jede Kopie der App meldet ihre Erweiterung bei macOS an: beim ersten Start, aber auch schon beim Bauen, denn Xcode und `xcodebuild` registrieren jede gebaute App bei LaunchServices (Build-Schritt *RegisterWithLaunchServices*), auch FinderMenuHelper. Welche Kopie aktiv ist, zeigt:
 
@@ -1219,7 +1258,7 @@ pluginkit -r <Pfad>/FinderMenu.app/Contents/PlugIns/FinderMenuExtension.appex
 
 Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app im Produktordner; melde auch diese Kopie ab.
 
-### 10.6 Häufige Probleme
+### 10.7 Häufige Probleme
 
 | Problem | Ursache und Lösung |
 |---|---|
@@ -1228,17 +1267,19 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 | „Switch must be exhaustive“ beim Bauen | Ein Fall von `MenuFunction` fehlt in `name`, `symbolName`, `example` oder in `MenuFunction+Action.swift`. |
 | Untermenü fehlt | Keine Funktion darin ist für die Auswahl verfügbar oder eingeschaltet. |
 | Eintrag ohne Symbol | `symbolName` ist falsch geschrieben, oder das Symbol gibt es auf dieser macOS-Version nicht. |
-| Funktion tut nichts | Protokoll prüfen ([Abschnitt 10.3](#103-protokoll-lesen)); häufig verweigert die Sandbox den Zugriff ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). |
+| Funktion tut nichts | Protokoll prüfen ([Abschnitt 10.4](#104-protokoll-lesen)); häufig verweigert die Sandbox den Zugriff ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). |
 | Text erscheint auf Englisch | Die Übersetzung fehlt im richtigen Katalog (siehe [Abschnitt 9](#9-übersetzung)). |
 | „In Terminal öffnen“ tut nichts | Im Protokoll steht dann „Could not open … folder(s) with …“. Meist fehlt der Lesezugriff: Entitlements der Erweiterung mit `codesign` prüfen ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). Öffnet die App das Fenster, aber nicht im Ordner, unterstützt sie keine übergebenen Ordner; dann eine andere Terminal-App wählen. |
-| Funktion, die Dateien ändert, tut nichts | Im Protokoll nach „Could not start FinderMenuHelper“ oder „Dropped the outdated request“ suchen ([Abschnitt 10.3](#103-protokoll-lesen)). Fehlt `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app`, ist das Target FinderMenuHelper nicht eingebettet (Kopierphase „Embed Helper“ des Targets FinderMenu). |
+| Funktion, die Dateien ändert, tut nichts | Im Protokoll nach „Could not start FinderMenuHelper“ oder „Dropped the outdated request“ suchen ([Abschnitt 10.4](#104-protokoll-lesen)). Fehlt `FinderMenu.app/Contents/Helpers/FinderMenuHelper.app`, ist das Target FinderMenuHelper nicht eingebettet (Kopierphase „Embed Helper“ des Targets FinderMenu). |
 | „Als Administrator starten“ öffnet kein Terminal | Im Protokoll (Kategorie `Helper`) steht der Grund. Die eingestellte Terminal-App muss `.command`-Skripte öffnen können (Terminal, iTerm, WezTerm); sonst nimmt der Helper Terminal. |
 | „Neues Fenster“ ordnet nichts an | FinderMenu darf den Finder nicht steuern: unter Systemeinstellungen > Datenschutz & Sicherheit > Automation bei FinderMenu den Finder einschalten. |
 | FinderMenu fehlt unter Datenschutz & Sicherheit > Automation | macOS trägt eine App erst ein, wenn sie zum ersten Mal eine andere App steuern will; von Hand hinzufügen lässt sie sich dort nicht. „Neues Fenster“ einmal ausführen und bei der Frage „Erlauben“ wählen. Kommt keine Frage, die Entscheidung mit `tccutil reset AppleEvents de.adcore.FinderMenu.Helper` zurücksetzen und es erneut versuchen. |
 | „Kopieren nach“ oder „Bewegen nach“ meldet einen fehlenden Ordner | Der Zielordner wurde umbenannt, verschoben oder gelöscht. In der App entfernen und neu hinzufügen. Bei Netzwerkfreigaben nennt die Meldung den Server, wenn die Verbindung scheitert. |
 | „Auf GitHub öffnen“ fehlt | Das Repository hat keinen Remote auf github.com (prüfen mit `git remote -v`), der Remote verwendet einen SSH-Alias aus `~/.ssh/config` oder einen GitHub-Enterprise-Server, oder ein Objekt der Auswahl liegt außerhalb des Repositorys (siehe [Abschnitt 12](#wie-auf-github-öffnen-das-repository-findet)). |
 | Einstellung wird nicht übernommen | Zeigt die App beim Ändern einen Fehler, fehlt ihr Schreibzugriff auf den Einstellungsordner. Sonst prüfen, was in `~/Library/Application Support/de.adcore.FinderMenu/Settings.plist` steht. |
-| Menü zeigt einen alten Stand | Eine andere Kopie der App ist angemeldet ([Abschnitt 10.5](#105-registrierung-prüfen)). |
+| Test meldet „Cannot find … in scope“ | Der Code liegt außerhalb von `Shared/`, `FinderMenuExtension/` und `FinderMenuHelper/`, etwa in `FinderMenu/` (der App, die nicht zum Test-Target gehört), oder die Datei ist in `project.xcproj` für FinderMenuTests ausgenommen. |
+| ⌘U meldet, das Schema sei nicht zum Testen eingerichtet | Das geteilte Schema `FinderMenu.xcodeproj/xcshareddata/xcschemes/FinderMenu.xcscheme` fehlt oder enthält FinderMenuTests nicht mehr ([Abschnitt 10.1](#101-automatische-tests)). |
+| Menü zeigt einen alten Stand | Eine andere Kopie der App ist angemeldet ([Abschnitt 10.6](#106-registrierung-prüfen)). |
 
 ---
 
@@ -1256,7 +1297,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 - [ ] `symbolName` existiert (App SF Symbols)
 - [ ] Keine Dateiinhalte nötig, oder Sandbox-Ausnahme ergänzt ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist))
 - [ ] Braucht die Funktion eine Einstellung: `SharedSettings` erweitert und in der App bearbeitbar ([Einstellungen teilen](#einstellungen-zwischen-app-und-erweiterung-teilen))
-- [ ] Ohne Finder ausprobiert ([Abschnitt 10.1](#101-ohne-finder-ausprobieren))
+- [ ] Tests in `FinderMenuTests/` ergänzt, Aufzählungen in `MenuTests.swift` angepasst, alle Tests grün (⌘U, [Abschnitt 10.1](#101-automatische-tests))
 - [ ] Im Finder ausprobiert: Datei, mehrere Objekte, Ordner, App, Fensterhintergrund, Seitenleiste; in der App aus- und eingeschaltet
 
 ---
