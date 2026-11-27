@@ -1,17 +1,77 @@
+import FinderSync
 import SwiftUI
-import Playgrounds
 
+/// Shows whether the Finder extension is enabled and lets the user choose which functions
+/// appear in the Finder context menu.
 struct ContentView: View {
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(SettingsStore.self) private var store
+    @State private var isExtensionEnabled = false
+
     var body: some View {
-        Text("Hello, world!")
-            .padding()
+        VStack(alignment: .leading, spacing: 20) {
+            header
+            Divider()
+            extensionStatus
+            Divider()
+            FunctionSettingsView()
+        }
+        .padding(24)
+        .frame(width: 480)
+        .onChange(of: appearsActive, initial: true) {
+            // The extension is switched on in System Settings, and the settings file may have
+            // changed in the meantime, so check both again on return.
+            if appearsActive {
+                isExtensionEnabled = FIFinderSyncController.isExtensionEnabled
+                store.reload()
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "contextualmenu.and.cursorarrow")
+                .font(.system(size: 34))
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FinderMenu")
+                    .font(.title2.bold())
+                Text("Adds functions to the Finder context menu.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var extensionStatus: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if isExtensionEnabled {
+                Label {
+                    Text("The Finder extension is enabled.")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                }
+            } else {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("The Finder extension is not enabled yet.")
+                        Text("Turn on “FinderMenu” under Finder extensions in System Settings.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+            Button("Open Extension Settings…") {
+                FIFinderSyncController.showExtensionManagementInterface()
+            }
+        }
     }
 }
 
 #Preview {
     ContentView()
-}
-
-#Playground {
-    _ = 1 + 2
+        .environment(SettingsStore())
 }

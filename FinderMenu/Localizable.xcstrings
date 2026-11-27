@@ -1,0 +1,139 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Adds functions to the Finder context menu." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweitert das Kontextmenü des Finders um zusätzliche Funktionen."
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        }
+      }
+    },
+    "Choose the app that should open folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die App, die Ordner öffnen soll."
+          }
+        }
+      }
+    },
+    "FinderMenu" : {
+      "shouldTranslate" : false
+    },
+    "Open Extension Settings…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweiterungseinstellungen öffnen …"
+          }
+        }
+      }
+    },
+    "Open folders with:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner öffnen mit:"
+          }
+        }
+      }
+    },
+    "Other App…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere App …"
+          }
+        }
+      }
+    },
+    "Show in the Finder context menu:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Kontextmenü des Finders anzeigen:"
+          }
+        }
+      }
+    },
+    "The Finder extension is enabled." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Finder-Erweiterung ist aktiviert."
+          }
+        }
+      }
+    },
+    "The Finder extension is not enabled yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Finder-Erweiterung ist noch nicht aktiviert."
+          }
+        }
+      }
+    },
+    "The setting could not be saved: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einstellung konnte nicht gesichert werden: %@"
+          }
+        }
+      }
+    },
+    "Turn on “FinderMenu” under Finder extensions in System Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Systemeinstellungen bei den Finder-Erweiterungen „FinderMenu“ einschalten."
+          }
+        }
+      }
+    },
+    "With several items selected, each one is copied on its own line, for Terminal separated by spaces." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei mehreren ausgewählten Objekten wird jedes in eine eigene Zeile kopiert, für das Terminal durch Leerzeichen getrennt."
+          }
+        }
+      }
+    },
+    "macOS can’t find “%@”. Move the app to the Applications folder and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS findet „%@“ nicht. Lege die App in den Ordner „Programme“ und versuche es erneut."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

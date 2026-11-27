@@ -1,0 +1,248 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Copy %lld File Names" : {
+      "comment" : "Context menu item, several files selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dateinamen kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld File Names Without Extension" : {
+      "comment" : "Context menu item, several files selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dateinamen ohne Suffix kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Folder Names" : {
+      "comment" : "Context menu item, several folders selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Ordnernamen kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Markdown Images" : {
+      "comment" : "Context menu item, several images selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Markdown-Bilder kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Markdown Links" : {
+      "comment" : "Context menu item, several items selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Markdown-Links kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Names" : {
+      "comment" : "Context menu item, files and folders selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Namen kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Paths" : {
+      "comment" : "Context menu item, several items selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Pfade kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Paths for Terminal" : {
+      "comment" : "Context menu item, several items selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Pfade für Terminal kopieren"
+          }
+        }
+      }
+    },
+    "Copy %lld Paths with ~" : {
+      "comment" : "Context menu item, several items selected; ~ stands for the home folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Pfade mit ~ kopieren"
+          }
+        }
+      }
+    },
+    "Copy File Name" : {
+      "comment" : "Context menu item, one file selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateinamen kopieren"
+          }
+        }
+      }
+    },
+    "Copy File Name Without Extension" : {
+      "comment" : "Context menu item, one file selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateinamen ohne Suffix kopieren"
+          }
+        }
+      }
+    },
+    "Copy Folder Name" : {
+      "comment" : "Context menu item, one folder selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordnernamen kopieren"
+          }
+        }
+      }
+    },
+    "Copy Markdown Image" : {
+      "comment" : "Context menu item, one image selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-Bild kopieren"
+          }
+        }
+      }
+    },
+    "Copy Markdown Link" : {
+      "comment" : "Context menu item, one item selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-Link kopieren"
+          }
+        }
+      }
+    },
+    "Copy Path" : {
+      "comment" : "Context menu item, one item selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad kopieren"
+          }
+        }
+      }
+    },
+    "Copy Path for Terminal" : {
+      "comment" : "Context menu item, one item selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad für Terminal kopieren"
+          }
+        }
+      }
+    },
+    "Copy Path with ~" : {
+      "comment" : "Context menu item, one item selected; ~ stands for the home folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad mit ~ kopieren"
+          }
+        }
+      }
+    },
+    "Copy “cd” Command" : {
+      "comment" : "Context menu item, one folder selected; cd is the Terminal command to change the folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„cd“-Befehl kopieren"
+          }
+        }
+      }
+    },
+    "Open %lld Folders in %@" : {
+      "comment" : "Context menu item, several folders selected; the second placeholder is a terminal app such as Terminal or iTerm",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Ordner in %@ öffnen"
+          }
+        }
+      }
+    },
+    "Open %lld Repositories on GitHub" : {
+      "comment" : "Context menu item, items from several repositories on github.com selected",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Repositorys auf GitHub öffnen"
+          }
+        }
+      }
+    },
+    "Open in %@" : {
+      "comment" : "Context menu item, one folder selected; the placeholder is a terminal app such as Terminal or iTerm",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ öffnen"
+          }
+        }
+      }
+    },
+    "Open “%@” on GitHub" : {
+      "comment" : "Context menu item; the placeholder is a repository on github.com, written as owner/name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf GitHub öffnen"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

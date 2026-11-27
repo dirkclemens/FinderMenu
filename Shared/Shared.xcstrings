@@ -1,0 +1,204 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "'/Users/name/My Files/Report.pdf'" : {
+      "comment" : "Example of a path quoted for Terminal; translate the folder and file names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'/Users/name/Meine Dateien/Bericht.pdf'"
+          }
+        }
+      }
+    },
+    "/Users/name/Documents/Report.pdf" : {
+      "comment" : "Example of a copied path; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/Users/name/Documents/Bericht.pdf"
+          }
+        }
+      }
+    },
+    "Copy File Name" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateinamen kopieren"
+          }
+        }
+      }
+    },
+    "Copy File Name Without Extension" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateinamen ohne Suffix kopieren"
+          }
+        }
+      }
+    },
+    "Copy Markdown Link" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-Link kopieren"
+          }
+        }
+      }
+    },
+    "Copy Path" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad kopieren"
+          }
+        }
+      }
+    },
+    "Copy Path for Terminal" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad für Terminal kopieren"
+          }
+        }
+      }
+    },
+    "Copy Path with ~" : {
+      "comment" : "Name of a context menu function in the settings; ~ stands for the home folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad mit ~ kopieren"
+          }
+        }
+      }
+    },
+    "Copy “cd” Command" : {
+      "comment" : "Name of a context menu function in the settings; cd is the Terminal command to change the folder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„cd“-Befehl kopieren"
+          }
+        }
+      }
+    },
+    "More Copy Options" : {
+      "comment" : "Context menu item that opens a submenu with further copy functions",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Kopieroptionen"
+          }
+        }
+      }
+    },
+    "Open in Terminal" : {
+      "comment" : "Name of a context menu function in the settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Terminal öffnen"
+          }
+        }
+      }
+    },
+    "Open on GitHub" : {
+      "comment" : "Name of a context menu function in the settings; opens the page of the repository on github.com in the browser",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub öffnen"
+          }
+        }
+      }
+    },
+    "Report" : {
+      "comment" : "Example of a copied file name without extension; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht"
+          }
+        }
+      }
+    },
+    "Report.pdf" : {
+      "comment" : "Example of a copied file name; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht.pdf"
+          }
+        }
+      }
+    },
+    "[Report.pdf](file:///Users/name/Report.pdf)" : {
+      "comment" : "Example of a copied Markdown link; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Bericht.pdf](file:///Users/name/Bericht.pdf)"
+          }
+        }
+      }
+    },
+    "cd '/Users/name/My Files'" : {
+      "comment" : "Example of a copied Terminal command; translate the folder name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cd '/Users/name/Meine Dateien'"
+          }
+        }
+      }
+    },
+    "https://github.com/name/Project" : {
+      "comment" : "Example of an opened repository page on github.com; translate the repository name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://github.com/name/Projekt"
+          }
+        }
+      }
+    },
+    "~/Documents/Report.pdf" : {
+      "comment" : "Example of a copied path; translate the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/Documents/Bericht.pdf"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,1038 @@
+# FinderMenu um Funktionen erweitern
+
+Diese Anleitung erklärt, wie die Finder-Erweiterung von FinderMenu aufgebaut ist und wie du neue Funktionen für das Kontextmenü hinzufügst: vom ersten Codegerüst über Bedingungen für Dateitypen und Ordner bis zu Untermenüs, Ein- und Ausschalten in der App, Sandbox-Grenzen, Übersetzung und Test.
+
+## Inhalt
+
+1. [Überblick](#1-überblick)
+2. [Schnellstart: eine neue Funktion in sechs Schritten](#2-schnellstart-eine-neue-funktion-in-sechs-schritten)
+3. [`MenuFunction`, `FinderAction` und `CopyAction`](#3-menufunction-finderaction-und-copyaction)
+4. [Die Auswahl: `FinderSelection` und `FinderItem`](#4-die-auswahl-finderselection-und-finderitem)
+5. [Funktionen abhängig von Dateityp, Ordner oder Ort](#5-funktionen-abhängig-von-dateityp-ordner-oder-ort)
+6. [Funktionen in Untermenüs zusammenfassen](#6-funktionen-in-untermenüs-zusammenfassen)
+7. [Funktionen ein- und ausschalten](#7-funktionen-ein--und-ausschalten)
+8. [Was in der Sandbox möglich ist](#8-was-in-der-sandbox-möglich-ist)
+9. [Übersetzung](#9-übersetzung)
+10. [Testen und Fehlersuche](#10-testen-und-fehlersuche)
+11. [Checkliste für neue Funktionen](#11-checkliste-für-neue-funktionen)
+12. [Die vorhandenen Funktionen](#12-die-vorhandenen-funktionen)
+
+---
+
+## 1. Überblick
+
+FinderMenu besteht aus zwei Targets und gemeinsamem Code:
+
+- **FinderMenu** ist die App. Sie zeigt an, ob die Erweiterung eingeschaltet ist, und enthält die Einstellungen: welche Funktionen im Kontextmenü erscheinen und welche Terminal-App Ordner öffnet. Für das Kontextmenü muss sie nicht laufen.
+- **FinderMenuExtension** ist eine *Finder-Sync-Erweiterung*. Sie liefert die Menüeinträge und führt sie aus. Sie läuft als eigener Prozess im Hintergrund, nicht im Finder selbst. Stürzt sie ab, bleibt der Finder davon unberührt.
+- **`Shared/`** gehört zu beiden Targets. Dort steht, welche Funktionen es gibt und wie das Menü aufgebaut ist, damit App und Erweiterung dieselbe Liste verwenden.
+
+### Die Bausteine einer Funktion
+
+Jede Funktion besteht aus vier Teilen:
+
+| Wo | Was |
+|---|---|
+| `Shared/MenuFunction.swift` | Ein Fall von `MenuFunction`: die Kennung der Funktion sowie Name, Symbol und Beispiel für die Einstellungen |
+| `FinderMenuExtension/Actions/…Action.swift` | Das Verhalten: wann die Funktion angeboten wird, wie der Menüeintrag heißt und was beim Auswählen passiert |
+| `FinderMenuExtension/MenuFunction+Action.swift` | Die Zuordnung, welcher Fall von welcher Aktion ausgeführt wird |
+| `Shared/MenuLayout.swift` | Der Platz der Funktion im Menü und in der Liste der App |
+
+Die App braucht für neue Funktionen keine Änderung: Ihre Liste mit den Kästchen zum Ein- und Ausschalten entsteht aus `MenuLayout` und `MenuFunction`.
+
+### Was bei einem Rechtsklick passiert
+
+1. Beim Start teilt `FinderSyncExtension` dem Finder mit, welche Ordner sie beobachtet: `/` und alle eingehängten Volumes. Beim Einhängen und Auswerfen von Volumes wird die Liste aktualisiert. Nur in beobachteten Ordnern fragt der Finder nach Menüeinträgen.
+2. Bei einem Rechtsklick ruft der Finder `menu(for:)` auf und gibt an, wohin geklickt wurde (`FIMenuKind`).
+3. `FinderSelection.current(for:)` ermittelt die betroffenen Dateien und Ordner (siehe [Abschnitt 4](#4-die-auswahl-finderselection-und-finderitem)), und die Erweiterung liest die Einstellungen.
+4. `MenuBuilder` geht `MenuLayout.entries` durch. Funktionen, die in der App ausgeschaltet sind, fallen weg. Für alle anderen holt er die Aktion (`function.action`). Sie entscheidet mit `isAvailable(for:)`, ob sie für diese Auswahl angeboten wird, und liefert mit `title(for:)` ihren Menütext. Leere Untermenüs und überflüssige Trennlinien fallen weg.
+5. Der Finder zeigt eine **Kopie** dieses Menüs an.
+6. Wählst du einen Eintrag, ruft der Finder `runAction(_:)` der Erweiterung auf. Am Tag des Eintrags erkennt die Erweiterung die Funktion. Sie ermittelt die Auswahl erneut und ruft `perform(on:)` der zugehörigen Aktion auf.
+
+> **Warum Tags?** In der Kopie, die der Finder anzeigt, bleiben nur einfache Eigenschaften der Menüeinträge erhalten: Titel, Symbol, Tag, Aktion und Untermenüs. `representedObject` und `target` gehen verloren. `MenuItemTag` speichert deshalb im Tag, welche Funktion gemeint ist und in welcher Art von Menü sie gewählt wurde: `(Position in MenuFunction.allCases + 1) × 10 + FIMenuKind`. Die Tags werden bei jedem Rechtsklick neu berechnet. Du kannst Funktionen also beliebig umsortieren und gruppieren und musst für neue Funktionen weder `MenuBuilder` noch `FinderSyncExtension` anfassen.
+
+### Dateien
+
+Gemeinsamer Code in `Shared/` (gehört zu beiden Targets):
+
+| Datei | Aufgabe |
+|---|---|
+| `MenuFunction.swift` | Alle Funktionen mit Kennung, Name, Symbol und Beispiel |
+| **`MenuLayout.swift`** | **Reihenfolge und Untermenüs. Hier bekommt jede neue Funktion ihren Platz.** |
+| `MenuEntry.swift` | Bausteine des Menüs: Funktion, Untermenü, Trennlinie |
+| `SharedSettings.swift` | Einstellungen, die die App schreibt und die Erweiterung liest |
+| `TerminalApp.swift` | Bekannte Terminal-Apps, ihr Name und Symbol und die eingestellte App |
+| `HomeDirectory.swift` | Der echte Benutzerordner (siehe [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)) und die Abkürzung mit `~` |
+| `Shared.xcstrings` | Namen und Beispiele der Funktionen und Titel der Untermenüs, Englisch und Deutsch |
+
+Die Erweiterung in `FinderMenuExtension/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `FinderSyncExtension.swift` | Einstiegspunkt: beobachtet die Ordner, liefert das Menü und führt die gewählte Funktion aus |
+| `MenuFunction+Action.swift` | Ordnet jeder Funktion ihre Aktion zu |
+| `MenuBuilder.swift` | Baut aus dem Layout das Menü für die aktuelle Auswahl; enthält `MenuItemTag` |
+| `FinderAction.swift` | Die Protokolle `FinderAction` und `CopyAction` |
+| `FinderSelection.swift` | Die Auswahl (`FinderSelection`) und ein einzelnes Objekt daraus (`FinderItem`) |
+| `Clipboard.swift` | Schreibt Text in die Zwischenablage |
+| `Shell.swift` | Setzt Pfade für zsh und bash in Anführungszeichen |
+| `GitHubRepository.swift` | Findet zu einem Objekt die Git-Arbeitskopie und ihr Repository auf github.com |
+| `Actions/` | Eine Datei pro Aktion |
+| `Localizable.xcstrings` | Menütitel auf Englisch und Deutsch |
+| `Info.plist` | Meldet das Target als Finder-Sync-Erweiterung an |
+| `FinderMenuExtension.entitlements` | Zusätzliche Sandbox-Rechte der Erweiterung (siehe [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)) |
+
+Die App in `FinderMenu/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `ContentView.swift` | Fenster der App: Status der Erweiterung und Liste der Funktionen |
+| `FunctionSettingsView.swift` | Liste der Funktionen mit Kästchen, aufgebaut aus `MenuLayout` |
+| `TerminalPicker.swift` | Auswahl der Terminal-App unter „In Terminal öffnen“ |
+| `SettingsStore.swift` | Hält die Einstellungen für die Oberfläche und speichert jede Änderung sofort |
+| `Localizable.xcstrings` | Texte der App |
+| `FinderMenu.entitlements` | Schreibrecht für den Einstellungsordner |
+
+### Das Menü im Finder
+
+Bei einer Datei im Benutzerordner sieht das Menü so aus:
+
+```text
+Pfad kopieren
+Dateinamen kopieren
+Weitere Kopieroptionen ▸
+    Dateinamen ohne Suffix kopieren
+    ───────────────────────────────
+    Pfad mit ~ kopieren
+    Pfad für Terminal kopieren
+    ───────────────────────────────
+    Markdown-Link kopieren
+```
+
+Bei einem Ordner im Benutzerordner kommt „In Terminal öffnen“ hinzu, „Dateinamen ohne Suffix kopieren“ fällt weg, und im Untermenü erscheint der cd-Befehl:
+
+```text
+In Terminal öffnen
+───────────────────────────────
+Pfad kopieren
+Ordnernamen kopieren
+Weitere Kopieroptionen ▸
+    Pfad mit ~ kopieren
+    Pfad für Terminal kopieren
+    „cd“-Befehl kopieren
+    ───────────────────────────────
+    Markdown-Link kopieren
+```
+
+Statt „Terminal“ steht im Titel die App, die in FinderMenu eingestellt ist, etwa „In iTerm öffnen“; daneben erscheint ihr Symbol. Funktionen, die in der App ausgeschaltet sind, fehlen.
+
+Liegt das Objekt in einem Git-Repository mit Remote auf github.com, steht unter „In Terminal öffnen“ außerdem der Eintrag `„name/Projekt“ auf GitHub öffnen` mit dem Symbol des Standardbrowsers. Das gilt für den Ordner des Repositorys, für alles darin und für den Fensterhintergrund.
+
+### Die Liste in der App
+
+Die App zeigt dieselben Funktionen in derselben Ordnung, jede mit einem Kästchen:
+
+```text
+Im Kontextmenü des Finders anzeigen:
+☑ In Terminal öffnen
+      Ordner öffnen mit: [Terminal ▾]  [Andere App …]
+☑ Auf GitHub öffnen                    https://github.com/name/Projekt
+☑ Pfad kopieren                        /Users/name/Documents/Bericht.pdf
+☑ Dateinamen kopieren                  Bericht.pdf
+   Weitere Kopieroptionen ›
+     ☑ Dateinamen ohne Suffix kopieren   Bericht
+     ☐ Pfad mit ~ kopieren               ~/Documents/Bericht.pdf
+     …
+```
+
+---
+
+## 2. Schnellstart: eine neue Funktion in sechs Schritten
+
+Als Beispiel entsteht die Funktion **„Datei-URL kopieren“**. Sie kopiert etwa `file:///Users/name/Documents/Bericht.pdf` in die Zwischenablage.
+
+### Schritt 1: Funktion anmelden
+
+Ergänze in `Shared/MenuFunction.swift` einen Fall:
+
+```swift
+case copyFileURL
+```
+
+Der Name des Falls ist zugleich die Kennung, unter der die App speichert, ob die Funktion ausgeschaltet ist. Er darf sich deshalb später nicht mehr ändern.
+
+Danach meldet der Compiler jede Stelle, an der der neue Fall noch fehlt. Ergänze ihn in den drei `switch`-Anweisungen von `MenuFunction`:
+
+```swift
+// in name:
+case .copyFileURL:
+    LocalizedStringResource("Copy File URL", table: "Shared", comment: "Name of a context menu function in the settings")
+
+// in symbolName:
+case .copyFileURL: "link.circle"
+
+// in example:
+case .copyFileURL:
+    LocalizedStringResource("file:///Users/name/Report.pdf", table: "Shared", comment: "Example of a copied file URL; translate the file name")
+```
+
+- **`name`:** So heißt die Funktion in der App.
+- **`symbolName`:** Das SF Symbol in der App und im Menü. Passende Namen findest du in der App [SF Symbols](https://developer.apple.com/sf-symbols/).
+- **`example`:** Ein Beispiel für das Ergebnis, das die App in Schreibmaschinenschrift zeigt; `nil`, wenn es keins gibt.
+- **`table: "Shared"`:** Damit landen die Texte im gemeinsamen Katalog `Shared/Shared.xcstrings` (siehe [Abschnitt 9](#9-übersetzung)).
+
+Die übrigen Fehlermeldungen führen zu den Schritten 2 und 3.
+
+### Schritt 2: Aktion schreiben
+
+Wähle in Xcode im Projektnavigator den Ordner `FinderMenuExtension/Actions` aus. Lege dann mit **File ▸ New ▸ File from Template… ▸ Swift File** die Datei `CopyFileURLAction.swift` an:
+
+```swift
+import Foundation
+
+/// Copies file URLs, e.g. `file:///Users/name/Documents/Report.pdf`, one per line.
+struct CopyFileURLAction: CopyAction {
+    func title(for selection: FinderSelection) -> String {
+        if selection.count == 1 {
+            String(localized: "Copy File URL", comment: "Context menu item, one item selected")
+        } else {
+            String(localized: "Copy \(selection.count) File URLs", comment: "Context menu item, several items selected")
+        }
+    }
+
+    func text(for selection: FinderSelection) -> String {
+        selection.items.map(\.url.absoluteString).joined(separator: "\n")
+    }
+}
+```
+
+- **`CopyAction`:** Die Funktion kopiert nur Text. Du beschreibst ihn mit `text(for:)`, das Kopieren übernimmt das Protokoll.
+- **`title(for:)`:** Der Menütext; er unterscheidet Ein- und Mehrzahl. Die Texte stehen auf Englisch im Code, die deutsche Übersetzung folgt in Schritt 5. Der Kommentar erklärt beim Übersetzen, wo der Text erscheint.
+- **`text(for:)`:** Liefert eine Zeile pro Objekt, wie alle Kopierfunktionen.
+- **`isAvailable(for:)`:** Fehlt hier, deshalb wird die Funktion immer angeboten. Wie du eine Funktion auf bestimmte Dateitypen oder Ordner beschränkst, steht in [Abschnitt 5](#5-funktionen-abhängig-von-dateityp-ordner-oder-ort).
+
+`FinderMenuExtension` ist ein *synchronisierter Ordner*: Alles, was darin liegt, gehört automatisch zum Target **FinderMenuExtension**. Projekteinstellungen musst du nicht anpassen. Umgekehrt landet aber auch jede andere Datei aus diesem Ordner im Target. Notizen und Dokumentation gehören deshalb nach `Docs/`.
+
+### Schritt 3: Aktion zuordnen
+
+Ergänze in `FinderMenuExtension/MenuFunction+Action.swift`, welche Aktion die Funktion ausführt:
+
+```swift
+case .copyFileURL: CopyFileURLAction()
+```
+
+### Schritt 4: Im Menü platzieren
+
+Trage die Funktion in `Shared/MenuLayout.swift` an der gewünschten Stelle ein, zum Beispiel im Untermenü nach dem Markdown-Link:
+
+```swift
+                .separator,
+                .function(.copyMarkdownLink),
+                .function(.copyFileURL),
+            ]
+```
+
+Damit erscheint sie im Finder und in der Liste der App. Wie du Untermenüs und Trennlinien anordnest, beschreibt [Abschnitt 6](#6-funktionen-in-untermenüs-zusammenfassen).
+
+### Schritt 5: Übersetzen
+
+Baue das Projekt in Xcode (⌘B). Xcode trägt die neuen Texte dabei in die Kataloge ein:
+
+- Name und Beispiel („Copy File URL“, „file:///Users/name/Report.pdf“) in `Shared/Shared.xcstrings`.
+- Die Menütitel („Copy File URL“, „Copy %lld File URLs“) in `FinderMenuExtension/Localizable.xcstrings`.
+
+Öffne die Kataloge, wähle in der Sprachliste **German** und trage die Übersetzungen ein, etwa „Datei-URL kopieren“, „%lld Datei-URLs kopieren“ und als Beispiel „file:///Users/name/Bericht.pdf“. Mehr dazu in [Abschnitt 9](#9-übersetzung).
+
+### Schritt 6: Ausprobieren
+
+Titel und kopierten Text prüfst du in Sekunden ohne Finder, siehe [Abschnitt 10.1](#101-ohne-finder-ausprobieren). Im Finder selbst startest du das Schema **FinderMenu** (⌘R), startest den Finder neu (`killall Finder`) und klickst eine Datei mit der rechten Maustaste an. Die App zeigt die neue Funktion mit eingeschaltetem Kästchen.
+
+---
+
+## 3. `MenuFunction`, `FinderAction` und `CopyAction`
+
+### `MenuFunction`
+
+`MenuFunction` beschreibt, *welche* Funktionen es gibt und wie sie heißen. Weil der Typ in `Shared/` liegt, kennen ihn App und Erweiterung.
+
+| Eigenschaft | Zweck |
+|---|---|
+| Fall und `rawValue` | Kennung der Funktion, z. B. `copyPath`; unter ihr speichert die App, ob die Funktion ausgeschaltet ist |
+| `name` | Name in der App, aus der Tabelle `Shared` |
+| `symbolName` | SF Symbol in der App und im Menü |
+| `example` | Beispiel für das Ergebnis, das die App zeigt; `nil`, wenn es keins gibt |
+| `action` | Die Aktion, die die Funktion ausführt; nur in der Erweiterung (`MenuFunction+Action.swift`) |
+
+### `FinderAction`
+
+Die Aktion beschreibt, *was* eine Funktion tut. Jede Aktion ist ein `struct`, das `FinderAction` erfüllt:
+
+| Anforderung | Zweck | Pflicht |
+|---|---|---|
+| `isAvailable(for:)` | Ob die Funktion für diese Auswahl angeboten wird | nein; ohne eigene Implementierung wird die Funktion immer angeboten |
+| `title(for:)` | Menütext; darf von der Auswahl abhängen | ja |
+| `image(for:)` | Bild statt des SF Symbols, etwa das Symbol einer App | nein; ohne eigene Implementierung erscheint `symbolName` der Funktion |
+| `perform(on:)` | Führt die Funktion aus | ja, bei `CopyAction` schon vorhanden |
+
+`CopyAction` erweitert `FinderAction` für Funktionen, die Text kopieren. Statt `perform(on:)` implementierst du dort `text(for:)`. Das mitgelieferte `perform(on:)` legt diesen Text mit `Clipboard.copy(_:)` in die Zwischenablage. So bleiben Kopierfunktionen kurz und lassen sich testen, ohne die Zwischenablage anzufassen.
+
+### Regeln
+
+- **Schnell bleiben.** `isAvailable(for:)`, `title(for:)` und `image(for:)` laufen bei jedem Rechtsklick, und zwar für jede Funktion. Verwende von den ausgewählten Dateien nur die Angaben aus `FinderItem` (siehe [Abschnitt 4](#4-die-auswahl-finderselection-und-finderitem)): keine Dateiinhalte, kein Netzwerk. Kleine Dateien wie die [Einstellungen](#einstellungen-zwischen-app-und-erweiterung-teilen) oder die Git-Konfiguration eines Repositorys zu lesen ist in Ordnung. Wie das auch bei Tausenden ausgewählten Objekten schnell bleibt, zeigt `OpenOnGitHubAction`.
+- **Keinen Zustand speichern.** Aktionen werden bei Bedarf neu angelegt und dürfen sich nichts merken; das Protokoll verlangt deshalb `Sendable`. Konstanten sind in Ordnung, veränderliche Eigenschaften nicht.
+- **Keine Fenster.** Die Erweiterung hat keine eigene Oberfläche. Funktionen arbeiten still, und das Ergebnis landet zum Beispiel in der Zwischenablage oder in einer anderen App.
+- **Längere Arbeit auslagern.** `perform(on:)` bekommt die Auswahl als Wert, der auch später gültig bleibt. Dauert eine Funktion länger, verlagere die Arbeit mit `Task.detached { … }` in den Hintergrund, damit die Erweiterung weiter auf Rechtsklicks reagiert.
+- **Probleme protokollieren**, statt sie zu verschlucken, mit `Logger` (siehe [Abschnitt 10.3](#103-protokoll-lesen)).
+- **Sandbox beachten.** Was eine Funktion darf und was nicht, steht in [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist).
+
+### Beispiel: eine Aktion, die nicht kopiert
+
+Ein vollständiges Beispiel aus dem Projekt ist `OpenInTerminalAction`: Sie liest die eingestellte Terminal-App aus den [Einstellungen](#einstellungen-zwischen-app-und-erweiterung-teilen), nennt sie im Titel, zeigt ihr Symbol über `image(for:)` und übergibt die Ordner mit `NSWorkspace` an die App.
+
+Ein zweites Beispiel ist `OpenOnGitHubAction`: Sie ermittelt über `GitHubRepository` aus der Git-Konfiguration, zu welchem Repository auf github.com die Auswahl gehört, nennt es im Titel und öffnet seine Seite mit `NSWorkspace` im Standardbrowser.
+
+Kürzer ist die folgende Aktion. Sie öffnet eine Webseite, die eine Dateiendung erklärt, erscheint nur, wenn genau eine Datei mit Endung ausgewählt ist, und nennt die Endung im Titel:
+
+```swift
+import AppKit
+
+/// Opens a web page that explains the file's extension, e.g. for `.heic` files.
+/// Only offered for a single file that has an extension.
+struct LookUpExtensionAction: FinderAction {
+    func isAvailable(for selection: FinderSelection) -> Bool {
+        guard let item = selection.singleItem else { return false }
+        return !item.isFolder && !item.url.pathExtension.isEmpty
+    }
+
+    func title(for selection: FinderSelection) -> String {
+        let fileExtension = selection.singleItem?.url.pathExtension.lowercased() ?? ""
+        return String(localized: "Look Up “.\(fileExtension)” Online", comment: "Context menu item; the placeholder is a file extension such as pdf")
+    }
+
+    func perform(on selection: FinderSelection) {
+        guard let fileExtension = selection.singleItem?.url.pathExtension.lowercased(),
+              let url = URL(string: "https://fileinfo.com/extension/")?.appending(path: fileExtension)
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
+}
+```
+
+Wie jede Aktion braucht sie dazu einen Fall in `MenuFunction`, eine Zuordnung und einen Platz im Layout (Schritte 1, 3 und 4 im [Schnellstart](#2-schnellstart-eine-neue-funktion-in-sechs-schritten)). `import AppKit` ist nötig, weil `NSWorkspace` zu AppKit gehört. Das Projekt verlangt, dass jede Datei die Module importiert, deren Typen sie verwendet (Build-Einstellung `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY`). Der Platzhalter `\(fileExtension)` erscheint im String-Katalog als `%@`.
+
+---
+
+## 4. Die Auswahl: `FinderSelection` und `FinderItem`
+
+### Was ausgewählt ist
+
+| Rechtsklick auf … | `FIMenuKind` | Inhalt der Auswahl |
+|---|---|---|
+| eine oder mehrere Dateien oder Ordner | `.contextualMenuForItems` | alle markierten Objekte |
+| den Hintergrund eines Finder-Fensters | `.contextualMenuForContainer` | der Ordner, den das Fenster zeigt |
+| einen Eintrag der Seitenleiste | `.contextualMenuForSidebar` | der Ordner dieses Eintrags |
+
+Ein Rechtsklick auf den Fensterhintergrund verhält sich also wie ein Rechtsklick auf den angezeigten Ordner. Die Aktionen erfahren nicht, wohin geklickt wurde. Braucht eine Aktion diese Angabe, lässt sich `FinderSelection` um den `FIMenuKind` erweitern, den `FinderSelection.current(for:)` bereits kennt.
+
+### `FinderSelection`
+
+| Eigenschaft | Bedeutung |
+|---|---|
+| `items` | Die ausgewählten Objekte als `[FinderItem]` |
+| `count`, `isEmpty` | Anzahl der Objekte |
+| `singleItem` | Das Objekt, wenn genau eines ausgewählt ist, sonst `nil` |
+| `containsFolders` | Mindestens ein Ordner ist dabei |
+| `containsOnlyFolders` | Alle Objekte sind Ordner |
+| `containsOnlyFiles` | Alle Objekte sind Dateien; Pakete wie Apps zählen als Dateien |
+| `allConform(to:)` | Alle Objekte haben den angegebenen Typ oder einen Untertyp davon, z. B. `.image` |
+
+### `FinderItem`
+
+| Eigenschaft | Beispiel und Bedeutung |
+|---|---|
+| `url` | `file:///Users/name/Documents/Bericht.pdf` |
+| `path` | `/Users/name/Documents/Bericht.pdf`; bei Ordnern ohne `/` am Ende |
+| `name` | `Bericht.pdf` |
+| `nameWithoutExtension` | `Bericht`. Aus `archiv.tar.gz` wird `archiv.tar`; `README` und `.gitignore` bleiben unverändert |
+| `isFolder` | `true` für Ordner und symbolische Links auf Ordner, `false` für Dateien und Pakete |
+| `contentType` | Der Typ als `UTType?`, z. B. `.pdf`; bei symbolischen Links der Typ des Ziels |
+| `conforms(to:)` | Prüft den Typ einschließlich der Obertypen: Ein JPEG ist auch ein `.image` |
+
+Dabei gilt:
+
+- **Pakete** wie Apps, RTFD-Dokumente oder die Fotos-Mediathek sind technisch Ordner, der Finder zeigt sie aber als Datei. `FinderItem` hält es genauso: `isFolder` ist `false`.
+- **Symbolische Links** behalten ihren eigenen Pfad und Namen; Typ und `isFolder` stammen vom Ziel.
+- **Metadaten:** Alle Angaben stammen aus den Metadaten der Datei (`URLResourceValues`), die die Sandbox überall lesen darf. Lassen sie sich nicht lesen, etwa weil die Datei nicht existiert, wertet `FinderItem` die URL aus: Ein `/` am Ende bedeutet Ordner, und der Typ ergibt sich aus der Endung.
+
+### Weitere Metadaten ergänzen
+
+Braucht eine Aktion weitere Angaben, ergänze sie in `FinderItem`. Beispiel Dateigröße:
+
+```swift
+/// The file size in bytes; `nil` for folders.
+let fileSize: Int?
+
+init(url: URL) {
+    self.url = url
+    let values = try? url.resolvingSymlinksInPath()
+        .resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .contentTypeKey, .fileSizeKey])
+    // … isFolder und contentType wie bisher …
+    fileSize = values?.fileSize
+}
+```
+
+Danach steht die Größe in jeder Aktion zur Verfügung, etwa für `selection.items.allSatisfy { ($0.fileSize ?? 0) < 100_000_000 }`. Weitere nützliche Schlüssel sind `.contentModificationDateKey`, `.creationDateKey` und `.isHiddenKey`. Sie gehören ebenfalls zu den Metadaten und sind in der Sandbox erlaubt.
+
+---
+
+## 5. Funktionen abhängig von Dateityp, Ordner oder Ort
+
+Ob eine Funktion im Menü erscheint, entscheidet die Methode `isAvailable(for:)` ihrer Aktion:
+
+```swift
+func isAvailable(for selection: FinderSelection) -> Bool {
+    selection.allConform(to: .image)
+}
+```
+
+Typische Bedingungen:
+
+```swift
+// Nur Ordner
+selection.containsOnlyFolders
+
+// Nur Dateien (Apps und andere Pakete zählen als Dateien)
+selection.containsOnlyFiles
+
+// Genau ein Objekt bzw. genau ein Ordner
+selection.singleItem != nil
+selection.singleItem?.isFolder == true
+
+// Höchstens 20 Objekte
+selection.count <= 20
+
+// Nur Bilder (JPEG, PNG, HEIC, RAW …)
+selection.allConform(to: .image)
+
+// Mindestens ein PDF
+selection.items.contains { $0.conforms(to: .pdf) }
+
+// Nur Filme oder nur Audiodateien
+selection.allConform(to: .movie) || selection.allConform(to: .audio)
+
+// Nur Apps
+selection.allConform(to: .application)
+
+// Bestimmte Endungen, unabhängig vom Typ
+selection.items.allSatisfy { ["heic", "heif"].contains($0.url.pathExtension.lowercased()) }
+
+// Nur in einem bestimmten Ordner, z. B. ~/Projekte
+selection.items.allSatisfy { $0.path.hasPrefix(HomeDirectory.path + "/Projekte/") }
+
+// Nur auf externen Volumes
+selection.items.allSatisfy { $0.path.hasPrefix("/Volumes/") }
+```
+
+Für Ordner im Benutzerordner immer `HomeDirectory.path` verwenden, nie `FileManager.default.homeDirectoryForCurrentUser` (siehe [Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)).
+
+### Häufige Typen
+
+Die Typen stammen aus `UniformTypeIdentifiers`; die Datei braucht dafür `import UniformTypeIdentifiers`.
+
+| Typ | Umfasst zum Beispiel |
+|---|---|
+| `.image` | JPEG, PNG, HEIC, GIF, SVG, RAW-Formate |
+| `.movie` | MOV, MP4 |
+| `.audio` | MP3, M4A, WAV |
+| `.pdf` | PDF |
+| `.text` | alle Textformate: TXT, Markdown, HTML, RTF, JSON, XML, CSV, Quelltext |
+| `.plainText` | reiner Text: TXT, Markdown, Quelltext |
+| `.sourceCode` | Quelltext wie Swift, Python oder Shell-Skripte; JSON zählt nicht dazu |
+| `.json` | JSON, auch String-Kataloge (`.xcstrings`) |
+| `.archive` | ZIP, TAR, GZ, 7z, aber auch Disk-Images (DMG) |
+| `.diskImage` | DMG, ISO |
+| `.spreadsheet` | Numbers, Excel; CSV zählt nicht dazu |
+| `.presentation` | Keynote, PowerPoint |
+| `.application` | Apps |
+| `.folder` | Ordner |
+| `.package` | Pakete wie Apps oder RTFD-Dokumente |
+
+Tipps:
+
+- **Typen statt Endungen prüfen.** `conforms(to: .jpeg)` erfasst `.jpg`, `.jpeg` und `.JPG`, `conforms(to: .image)` sogar alle Bildformate.
+- **Unbekannte Endungen.** Für Endungen, die macOS nicht kennt, gibt es nur einen dynamischen Typ (`dyn.…`), der zu keinem anderen Typ passt. Dann hilft der Vergleich der Endung wie im Beispiel oben.
+- **Typ einer Datei nachschlagen.** Im Terminal zeigt `mdls -name kMDItemContentType -name kMDItemContentTypeTree <Datei>` den Typ einer Datei und alle Obertypen.
+
+### Titel und Ergebnis an die Auswahl anpassen
+
+Nicht nur die Verfügbarkeit, auch Titel und Ergebnis dürfen von der Auswahl abhängen. Zwei vorhandene Beispiele:
+
+- `CopyNameAction` heißt je nach Auswahl „Dateinamen kopieren“, „Ordnernamen kopieren“ oder „3 Namen kopieren“.
+- `CopyMarkdownLinkAction` macht aus Bildern eingebettete Bilder (`![Foto.jpg](…)`) und aus allem anderen Links (`[Bericht.pdf](…)`). Sind nur Bilder ausgewählt, lautet der Titel „Markdown-Bild kopieren“:
+
+```swift
+func title(for selection: FinderSelection) -> String {
+    let count = selection.count
+    if selection.allConform(to: .image) {
+        return count == 1
+            ? String(localized: "Copy Markdown Image", comment: "Context menu item, one image selected")
+            : String(localized: "Copy \(count) Markdown Images", comment: "Context menu item, several images selected")
+    }
+    return count == 1
+        ? String(localized: "Copy Markdown Link", comment: "Context menu item, one item selected")
+        : String(localized: "Copy \(count) Markdown Links", comment: "Context menu item, several items selected")
+}
+```
+
+---
+
+## 6. Funktionen in Untermenüs zusammenfassen
+
+`MenuLayout.entries` in `Shared/MenuLayout.swift` beschreibt das Menü als Baum aus drei Bausteinen (definiert in `Shared/MenuEntry.swift`):
+
+| Baustein | Ergebnis im Menü |
+|---|---|
+| `.function(.copyPath)` | ein Menüeintrag für die Funktion |
+| `.submenu(Titel, symbolName: …, entries: [ … ])` | ein Eintrag mit Untermenü, darin wieder beliebige Bausteine |
+| `.separator` | eine Trennlinie |
+
+Die App baut ihre Liste aus demselben Baum: Untermenüs erscheinen dort als eingerückte Gruppe unter ihrem Titel, Trennlinien bleiben unsichtbar.
+
+### Das aktuelle Layout
+
+```swift
+nonisolated enum MenuLayout {
+    static let entries: [MenuEntry] = [
+        .function(.openInTerminal),
+        .function(.openOnGitHub),
+        .separator,
+        .function(.copyPath),
+        .function(.copyName),
+        .submenu(
+            LocalizedStringResource("More Copy Options", table: "Shared", comment: "Context menu item that opens a submenu with further copy functions"),
+            symbolName: "ellipsis.circle",
+            entries: [
+                .function(.copyNameWithoutExtension),
+                .separator,
+                .function(.copyHomeRelativePath),
+                .function(.copyTerminalPath),
+                .function(.copyChangeDirectoryCommand),
+                .separator,
+                .function(.copyMarkdownLink),
+            ]
+        ),
+    ]
+    …
+}
+```
+
+„In Terminal öffnen“, „Auf GitHub öffnen“ und die beiden meistgenutzten Kopierfunktionen stehen direkt im Kontextmenü, alle weiteren im Untermenü „Weitere Kopieroptionen“. Die Trennlinie nach den beiden Öffnen-Funktionen verschwindet von selbst, wenn beide fehlen, etwa bei einer Datei außerhalb eines Repositorys. Ein Untermenü braucht einen Titel als `LocalizedStringResource` aus der Tabelle `Shared` und ein SF Symbol.
+
+### Was automatisch passiert
+
+- Funktionen, die in der App ausgeschaltet oder für die Auswahl nicht verfügbar sind, fehlen.
+- Ein Untermenü, in dem keine Funktion erscheint, fehlt ganz. So entstehen typabhängige Untermenüs von selbst (Variante D), und ein Untermenü verschwindet, wenn alle seine Funktionen ausgeschaltet sind.
+- Trennlinien am Anfang und Ende eines Menüs fallen weg, ebenso doppelte Trennlinien. Du kannst Gruppen also großzügig trennen, auch wenn einzelne Funktionen fehlen.
+- Ein Untermenü bleibt ein Untermenü, auch wenn nur ein Eintrag darin übrig bleibt.
+- Die Reihenfolge im Menü und in der App entspricht der Reihenfolge in `entries`.
+
+### Variante A: alle Funktionen in einem Untermenü
+
+Soll FinderMenu im Kontextmenü nur eine einzige Zeile belegen, kommt alles in ein Untermenü:
+
+```swift
+static let entries: [MenuEntry] = [
+    .submenu(
+        LocalizedStringResource("FinderMenu", table: "Shared", comment: "Context menu item that opens a submenu with all FinderMenu functions"),
+        symbolName: "contextualmenu.and.cursorarrow",
+        entries: [
+            .function(.openInTerminal),
+            .function(.openOnGitHub),
+            .separator,
+            .function(.copyPath),
+            .function(.copyName),
+            .separator,
+            .function(.copyNameWithoutExtension),
+            .function(.copyHomeRelativePath),
+            .function(.copyTerminalPath),
+            .function(.copyChangeDirectoryCommand),
+            .function(.copyMarkdownLink),
+        ]
+    ),
+]
+```
+
+Bei einer Datei im Benutzerordner:
+
+```text
+FinderMenu ▸
+    Pfad kopieren
+    Dateinamen kopieren
+    ───────────────────────────────
+    Dateinamen ohne Suffix kopieren
+    Pfad mit ~ kopieren
+    Pfad für Terminal kopieren
+    Markdown-Link kopieren
+```
+
+„FinderMenu“ ist ein Name. Im String-Katalog trägst du deshalb als deutsche Übersetzung ebenfalls „FinderMenu“ ein oder lässt sie leer; dann erscheint der englische Text.
+
+### Variante B: Untermenüs nach Themen
+
+```swift
+static let entries: [MenuEntry] = [
+    .function(.openOnGitHub),
+    .separator,
+    .function(.copyPath),
+    .function(.copyName),
+    .submenu(
+        LocalizedStringResource("Terminal", table: "Shared", comment: "Context menu item that opens a submenu with Terminal functions"),
+        symbolName: "terminal",
+        entries: [
+            .function(.openInTerminal),
+            .separator,
+            .function(.copyTerminalPath),
+            .function(.copyChangeDirectoryCommand),
+        ]
+    ),
+    .submenu(
+        LocalizedStringResource("More Copy Options", table: "Shared", comment: "Context menu item that opens a submenu with further copy functions"),
+        symbolName: "ellipsis.circle",
+        entries: [
+            .function(.copyNameWithoutExtension),
+            .function(.copyHomeRelativePath),
+            .function(.copyMarkdownLink),
+        ]
+    ),
+]
+```
+
+Bei einem Ordner im Benutzerordner:
+
+```text
+Pfad kopieren
+Ordnernamen kopieren
+Terminal ▸
+    In Terminal öffnen
+    ───────────────────────────────
+    Pfad für Terminal kopieren
+    „cd“-Befehl kopieren
+Weitere Kopieroptionen ▸
+    Pfad mit ~ kopieren
+    Markdown-Link kopieren
+```
+
+### Variante C: verschachtelte Untermenüs
+
+Untermenüs dürfen selbst Untermenüs enthalten. Hier liegt alles in einem Untermenü „FinderMenu“, darin sind die Funktionen nach Themen gruppiert:
+
+```swift
+static let entries: [MenuEntry] = [
+    .submenu(
+        LocalizedStringResource("FinderMenu", table: "Shared", comment: "Context menu item that opens a submenu with all FinderMenu functions"),
+        symbolName: "contextualmenu.and.cursorarrow",
+        entries: [
+            .function(.openOnGitHub),
+            .separator,
+            .function(.copyPath),
+            .function(.copyName),
+            .separator,
+            .submenu(
+                LocalizedStringResource("Terminal", table: "Shared", comment: "Context menu item that opens a submenu with Terminal functions"),
+                symbolName: "terminal",
+                entries: [
+                    .function(.openInTerminal),
+                    .function(.copyTerminalPath),
+                    .function(.copyChangeDirectoryCommand),
+                ]
+            ),
+            .submenu(
+                LocalizedStringResource("More Copy Options", table: "Shared", comment: "Context menu item that opens a submenu with further copy functions"),
+                symbolName: "ellipsis.circle",
+                entries: [
+                    .function(.copyNameWithoutExtension),
+                    .function(.copyHomeRelativePath),
+                    .function(.copyMarkdownLink),
+                ]
+            ),
+        ]
+    ),
+]
+```
+
+Mehr als zwei Ebenen machen das Menü allerdings mühsam.
+
+### Variante D: Untermenü nur für bestimmte Dateitypen
+
+Ein Untermenü erscheint nur, wenn mindestens eine Funktion darin erscheint. „In Terminal öffnen“ und den cd-Befehl gibt es nur für Ordner. Ein Untermenü mit genau diesen beiden zeigt der Finder deshalb nur bei Ordnern:
+
+```swift
+.submenu(
+    LocalizedStringResource("Folder", table: "Shared", comment: "Context menu item that opens a submenu with functions for folders"),
+    symbolName: "folder",
+    entries: [
+        .function(.openInTerminal),
+        .function(.copyChangeDirectoryCommand),
+    ]
+),
+```
+
+Nach demselben Muster lässt sich ein Untermenü für Bilder anlegen, dessen Aktionen mit `selection.allConform(to: .image)` nur für Bilder verfügbar sind.
+
+### Variante E: ohne Untermenü
+
+```swift
+static let entries: [MenuEntry] = [
+    .function(.openInTerminal),
+    .function(.openOnGitHub),
+    .separator,
+    .function(.copyPath),
+    .function(.copyName),
+    .separator,
+    .function(.copyNameWithoutExtension),
+    .function(.copyHomeRelativePath),
+    .function(.copyTerminalPath),
+    .function(.copyChangeDirectoryCommand),
+    .function(.copyMarkdownLink),
+]
+```
+
+### Wie es technisch funktioniert
+
+- `MenuBuilder` erzeugt für `.submenu` einen Menüeintrag mit eigenem `NSMenu`. Den Titel übersetzt es mit `String(localized:)`. Der Eintrag selbst hat keinen Tag und löst keine Funktion aus.
+- Der Tag eines Funktionseintrags enthält die Position der Funktion in `MenuFunction.allCases`, nicht ihren Platz im Menü. `runAction(_:)` findet die Funktion deshalb unabhängig davon, wo und wie tief sie im Layout steht.
+- Beim Umbauen des Menüs ist deshalb nichts weiter zu tun, weder in der Erweiterung noch in der App.
+
+### Empfehlungen
+
+- Häufig genutzte Funktionen gehören direkt ins Kontextmenü, seltenere ins Untermenü. Das Kontextmenü des Finders ist ohnehin lang.
+- Untermenüs nach Themen benennen („Weitere Kopieroptionen“, „Terminal“, „Ordner“), Funktionstitel dagegen vollständig lassen („Pfad für Terminal kopieren“). Dann bleiben sie verständlich, wenn du sie später verschiebst.
+- Neue Untermenü-Titel mit `table: "Shared"` und Kommentar anlegen und in `Shared/Shared.xcstrings` übersetzen.
+
+---
+
+## 7. Funktionen ein- und ausschalten
+
+In der App hat jede Funktion ein Kästchen. Ist es aus, fehlt die Funktion im Kontextmenü, und zwar ab dem nächsten Rechtsklick, ohne Neustart von Finder oder Erweiterung. Neue Funktionen sind eingeschaltet, bis jemand sie ausschaltet.
+
+### So funktioniert es
+
+- **Speichern:** `SharedSettings.hiddenFunctions` enthält die Kennungen (`rawValue`) der ausgeschalteten Funktionen, etwa `["copyHomeRelativePath"]`. Gelesen und geändert wird die Liste über `isVisible(_:)` und `setVisible(_:for:)`.
+- **Menü:** `MenuBuilder` überspringt ausgeschaltete Funktionen, bevor er ihre Aktion fragt. Sind alle Funktionen eines Untermenüs aus, verschwindet das Untermenü.
+- **App:** `FunctionSettingsView` baut die Liste aus `MenuLayout.entries` und zeigt für jede Funktion `name`, `symbolName` und `example` aus `MenuFunction`. `SettingsStore` speichert jede Änderung sofort mit `SharedSettings.update { … }`; das liest die Datei vorher neu, damit keine andere Einstellung verloren geht.
+- **Kennungen:** Die Kennung ist der Name des Falls in `MenuFunction`. Benennst du einen Fall um, gilt die Funktion als neu und ist wieder eingeschaltet. Kennungen entfernter Funktionen in den Einstellungen werden ignoriert.
+
+### Eigene Einstellungen unter einer Funktion
+
+„In Terminal öffnen“ zeigt unter seinem Kästchen zusätzlich die Auswahl der Terminal-App (`TerminalPicker`). Solche Zusätze stehen in `FunctionToggle` in `FinderMenu/FunctionSettingsView.swift`:
+
+```swift
+if function == .openInTerminal {
+    TerminalPicker()
+        .padding(.leading, 50)
+        .disabled(!store.settings.isVisible(function))
+}
+```
+
+Braucht eine andere Funktion eigene Einstellungen, ergänze dort einen weiteren Fall mit einer eigenen View, und speichere die Werte wie in [Einstellungen zwischen App und Erweiterung teilen](#einstellungen-zwischen-app-und-erweiterung-teilen) beschrieben.
+
+---
+
+## 8. Was in der Sandbox möglich ist
+
+Finder-Sync-Erweiterungen müssen in der App Sandbox laufen. Die Erweiterung darf deshalb weniger als ein normales Programm. Ohne zusätzliche Berechtigung darf sie nur ihren eigenen Container und allgemein lesbare Systemorte lesen; Dokumente im Benutzerordner gehören nicht dazu.
+
+| Ohne Weiteres möglich | Nur mit zusätzlicher Berechtigung |
+|---|---|
+| Metadaten lesen: Typ, Ordner oder Datei, Größe, Datumsangaben | Dateiinhalte lesen, z. B. für Prüfsummen, Bildgrößen oder Textauszüge |
+| Pfade und Namen verarbeiten | Dateien anlegen, umbenennen, verschieben oder löschen |
+| Text in die Zwischenablage schreiben | Ordnerinhalte auflisten |
+| Webseiten im Browser öffnen | Dateien oder Ordner in anderen Apps öffnen, z. B. einen Ordner im Terminal |
+| | Andere Apps per AppleScript steuern |
+
+Die Kopierfunktionen kommen ohne zusätzliche Berechtigung aus. „In Terminal öffnen“ braucht dagegen Lesezugriff auf die Ordner: Der Finder gibt der Erweiterung keinen Zugriff auf die ausgewählten Objekte, und ohne Zugriff verweigert macOS, einen Ordner an eine andere App weiterzureichen. Die Erweiterung hat deshalb eine Ausnahme für Lesezugriff auf alle Dateien (siehe unten). Dieselbe Ausnahme braucht „Auf GitHub öffnen“, um die Datei `.git/config` des Repositorys zu lesen; die Webseite selbst darf jede Erweiterung öffnen.
+
+### Falle: der Benutzerordner
+
+In der Sandbox zeigen `FileManager.default.homeDirectoryForCurrentUser`, `NSHomeDirectory()` und `NSString.abbreviatingWithTildeInPath` nicht auf `/Users/name`. Sie zeigen auf den Container der Erweiterung, `~/Library/Containers/de.adcore.FinderMenu.FinderMenuExtension/Data`. Verwende stattdessen `HomeDirectory`:
+
+```swift
+HomeDirectory.path                    // "/Users/name"
+HomeDirectory.contains(item.path)     // Liegt das Objekt im Benutzerordner?
+HomeDirectory.abbreviate(item.path)   // "~/Documents/Bericht.pdf"
+```
+
+### Mehr Zugriff freischalten
+
+Zusätzliche Rechte heißen *Temporary Exceptions* und stehen in den `.entitlements`-Dateien der Targets. Beide Dateien sind bereits eingerichtet (Build-Einstellung **Code Signing Entitlements**, `CODE_SIGN_ENTITLEMENTS`):
+
+| Datei | Enthält |
+|---|---|
+| `FinderMenuExtension/FinderMenuExtension.entitlements` | Lesezugriff auf alle Dateien (`absolute-path.read-only` mit `/`), für „In Terminal öffnen“, für die Git-Konfiguration bei „Auf GitHub öffnen“ und zum Lesen der Einstellungen |
+| `FinderMenu/FinderMenu.entitlements` | Schreibzugriff auf `~/Library/Application Support/de.adcore.FinderMenu/`, für die Einstellungen |
+
+Braucht eine Aktion mehr, etwa Schreibzugriff, ergänze den passenden Schlüssel in der Datei der Erweiterung:
+
+```xml
+<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+<array>
+    <string>/Projekte/</string>
+</array>
+```
+
+Xcode führt die Datei beim Bauen mit der Sandbox-Einstellung (`ENABLE_APP_SANDBOX`) zusammen; die Datei selbst wird nicht ins Bundle kopiert. Das Ergebnis prüfst du mit:
+
+```sh
+codesign -d --entitlements - <Pfad>/FinderMenu.app/Contents/PlugIns/FinderMenuExtension.appex
+```
+
+| Schlüssel `com.apple.security.temporary-exception.files.…` | Wirkung |
+|---|---|
+| `home-relative-path.read-only` | Lesen, Pfade relativ zum Benutzerordner |
+| `home-relative-path.read-write` | Lesen und Schreiben, Pfade relativ zum Benutzerordner |
+| `absolute-path.read-only` | Lesen, absolute Pfade wie `/Volumes/` |
+| `absolute-path.read-write` | Lesen und Schreiben, absolute Pfade |
+
+Zu beachten:
+
+- Jeder Pfad beginnt mit `/`, auch relative Pfade (`/` allein steht für den ganzen Benutzerordner). Pfade zu Ordnern enden ebenfalls mit `/`, z. B. `/Projekte/`.
+- Gib nur so viel frei wie nötig: lieber `read-only` als `read-write` und lieber einzelne Ordner als alles. Der Lesezugriff auf alle Dateien ist der Preis für „In Terminal öffnen“ und „Auf GitHub öffnen“, weil Ordner und Repositorys überall liegen können. Selbst liest die Erweiterung nur ihre Einstellungen und Git-Konfigurationen, keine Inhalte der ausgewählten Dateien.
+- Im Mac App Store sind solche Ausnahmen nur mit Begründung möglich. Für die Verteilung über GitHub und DMG spielt das keine Rolle.
+- Ohne passende Ausnahme bleibt eine Aktion, die Dateien liest, wirkungslos, weil die Sandbox den Zugriff verweigert.
+
+Details beschreibt Apple unter [App Sandbox Temporary Exception Entitlements](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html).
+
+### Einstellungen zwischen App und Erweiterung teilen
+
+App und Erweiterung sind getrennte Prozesse mit getrennten Sandboxes; `UserDefaults` der einen sieht die andere nicht. Der übliche Weg, *App Groups*, setzt eine Team-ID in der Signatur voraus. Die Releases werden aber ad-hoc signiert und haben keine Team-ID; macOS fragt dann bei jedem Start nach, ob die App auf die Daten anderer Apps zugreifen darf.
+
+FinderMenu speichert seine Einstellungen deshalb selbst, in `~/Library/Application Support/de.adcore.FinderMenu/Settings.plist`:
+
+- `Shared/SharedSettings.swift` beschreibt die Einstellungen als `Codable`-Struct und liest und schreibt die Datei (`load()`, `save()`, `update { … }`).
+- Die App darf in diesen Ordner schreiben (`FinderMenu.entitlements`), die Erweiterung darf ihn lesen (Lesezugriff auf alle Dateien).
+- Die Erweiterung liest die Datei bei jedem Rechtsklick neu. Änderungen in der App gelten deshalb sofort.
+- Der Code in `Shared/` ist mit `nonisolated` markiert, weil die App ihren Code standardmäßig auf dem Main Actor ausführt (`SWIFT_DEFAULT_ACTOR_ISOLATION`), die Erweiterung aber nicht. So verhält er sich in beiden Targets gleich. Neue Typen in `Shared/` brauchen deshalb ebenfalls `nonisolated`.
+
+Bisher gibt es zwei Einstellungen: `terminalBundleIdentifier` (die Terminal-App) und `hiddenFunctions` (siehe [Abschnitt 7](#7-funktionen-ein--und-ausschalten)). Eine neue Einstellung kommt in drei Schritten dazu:
+
+1. **Eigenschaft ergänzen.** Füge sie `SharedSettings` als Optional hinzu, damit ältere Dateien ohne diesen Wert weiter gelesen werden können. `nil` steht für den Standardwert:
+
+   ```swift
+   /// Separator between several copied items; `nil` stands for a line break.
+   var copySeparator: String?
+   ```
+
+2. **In der App bearbeiten.** Lies den Wert aus `store.settings` und ändere ihn mit `store.update { $0.copySeparator = … }`. Schlägt das Speichern fehl, zeigt die App eine Fehlermeldung.
+3. **In der Erweiterung lesen**, wo er gebraucht wird, etwa `SharedSettings.load().copySeparator ?? "\n"`.
+
+Zur Terminal-Einstellung: Zur Auswahl stehen die installierten Apps aus `TerminalApp.knownBundleIdentifiers` (Terminal, iTerm, Ghostty, Warp, WezTerm) und über „Andere App …“ jede beliebige App. `TerminalApp.preferred(in:)` liefert die gewählte App oder Terminal, falls keine gewählt oder die gewählte nicht mehr installiert ist. Eine Terminal-App, die öfter gebraucht wird, nimmst du mit ihrer Bundle-ID in `knownBundleIdentifiers` auf. Voraussetzung ist, dass sie einen übergebenen Ordner in einem neuen Fenster oder Tab öffnet, so wie beim Ziehen eines Ordners auf ihr Symbol im Dock.
+
+### Sandbox-Probleme erkennen
+
+Verweigert die Sandbox einen Zugriff, steht das im Systemprotokoll:
+
+```sh
+log stream --style compact --predicate 'eventMessage CONTAINS "FinderMenuExtension" AND eventMessage CONTAINS "deny"'
+```
+
+Eine Zeile wie `Sandbox: FinderMenuExtension(1234) deny(1) file-read-data /Users/name/…` zeigt, welcher Zugriff fehlte.
+
+---
+
+## 9. Übersetzung
+
+Die Texte stehen auf **Englisch** im Code, Deutsch ist die Übersetzung. Es gibt drei String-Kataloge:
+
+| Katalog | Inhalt | Im Code |
+|---|---|---|
+| `FinderMenuExtension/Localizable.xcstrings` | Menütitel der Aktionen | `String(localized: "Copy Path", comment: "…")` |
+| `Shared/Shared.xcstrings` | Namen und Beispiele der Funktionen, Titel der Untermenüs | `LocalizedStringResource("…", table: "Shared", comment: "…")` |
+| `FinderMenu/Localizable.xcstrings` | Texte der App | `Text("…")`, `String(localized: "…")` |
+
+- **Texte in `Shared/`** brauchen immer `table: "Shared"`. Ohne diese Angabe landen sie in den `Localizable`-Katalogen beider Targets und müssten doppelt übersetzt werden.
+- **Kommentare:** Der Kommentar erscheint im Katalog und erklärt beim Übersetzen, wo der Text steht.
+- **Platzhalter:** Sie werden zu Formatangaben, `\(count)` (Int) zu `%lld` und `\(fileExtension)` (String) zu `%@`. In der Übersetzung darf der Platzhalter an anderer Stelle stehen: aus „Copy %lld Paths“ wird „%lld Pfade kopieren“.
+- **Katalog pflegen:** Nach einem Build in Xcode stehen neue Texte automatisch im passenden Katalog. Übersetze sie dort; fehlt eine Übersetzung, erscheint der englische Text.
+- **Ein- und Mehrzahl:** Statt getrennter Texte kann ein Text im Katalog auch nach Anzahl variieren (*Vary by Plural*). Die vorhandenen Aktionen verwenden getrennte Texte; beides funktioniert.
+- **Typografie:** Deutsche Texte verwenden „…“ als Anführungszeichen und … als Auslassungszeichen.
+- **Sprache der Erweiterung:** Die Erweiterung erscheint in der Sprache, die in macOS eingestellt ist.
+
+Mehr zu String-Katalogen: [Localizing and varying text with a string catalog](https://developer.apple.com/documentation/xcode/localizing-and-varying-text-with-a-string-catalog).
+
+---
+
+## 10. Testen und Fehlersuche
+
+### 10.1 Ohne Finder ausprobieren
+
+Titel, Verfügbarkeit und kopierte Texte lassen sich ohne Finder prüfen: Die Aktionen sind normales Swift, und `CopyAction` trennt den Text vom Kopieren. Im Terminal, im Projektordner:
+
+```sh
+TRY=$(mktemp -d)
+cat > "$TRY/main.swift" <<'EOF'
+import Foundation
+
+let selection = FinderSelection(urls: [
+    URL(filePath: "/Users/name/Documents/Bericht.pdf"),
+    URL(filePath: "/Users/name/Documents/Projekt/"),
+])
+for function in MenuLayout.functions where function.action.isAvailable(for: selection) {
+    print("▸", function.action.title(for: selection))
+    if let copyAction = function.action as? any CopyAction {
+        print(copyAction.text(for: selection))
+    }
+}
+EOF
+swiftc -o "$TRY/try" "$TRY/main.swift" FinderMenuExtension/*.swift FinderMenuExtension/Actions/*.swift Shared/*.swift && "$TRY/try"
+```
+
+Ausgabe:
+
+```text
+▸ Copy 2 Paths
+/Users/name/Documents/Bericht.pdf
+/Users/name/Documents/Projekt
+▸ Copy 2 Names
+Bericht.pdf
+Projekt
+▸ Copy 2 Paths for Terminal
+/Users/name/Documents/Bericht.pdf /Users/name/Documents/Projekt
+▸ Copy 2 Markdown Links
+[Bericht.pdf](file:///Users/name/Documents/Bericht.pdf)
+[Projekt](file:///Users/name/Documents/Projekt/)
+```
+
+- **Die Pfade müssen nicht existieren.** Ein `/` am Ende steht für einen Ordner, der Typ ergibt sich aus der Endung.
+- **Die Titel erscheinen auf Englisch**, weil der Test die String-Kataloge nicht einbindet.
+- **„Pfad mit ~“ fehlt**, weil `/Users/name` nicht dein Benutzerordner ist.
+- **Ausgeschaltete Funktionen erscheinen trotzdem**, weil der Test die Einstellungen nicht auswertet; das übernimmt im Finder `MenuBuilder`.
+- **Die Zwischenablage bleibt unberührt.**
+
+### 10.2 Im Finder testen
+
+1. Schema **FinderMenu** wählen und starten (⌘R).
+2. Im Fenster der App prüfen, ob die Erweiterung eingeschaltet ist; sonst über „Erweiterungseinstellungen öffnen …“ einschalten.
+3. Nach jeder Änderung am Code neu starten (⌘R) und anschließend den Finder neu starten, damit er die neue Version der Erweiterung lädt: `killall Finder`, oder im Dock mit gedrückter ⌥-Taste rechts auf den Finder klicken und „Neu starten“ wählen. Änderungen an den Einstellungen in der App brauchen keinen Neustart.
+4. Verschiedene Fälle durchspielen: eine Datei, mehrere Dateien, ein Ordner, eine App, Dateien und Ordner gemischt, der Fensterhintergrund, ein Eintrag der Seitenleiste und eine Datei auf einem externen Volume.
+5. Die neue Funktion in der App aus- und wieder einschalten und prüfen, dass sie im Menü verschwindet und wiederkommt.
+6. „In Terminal öffnen“ mit jeder Terminal-App prüfen, die in der App zur Wahl steht. Beim ersten Ordner in Schreibtisch, Dokumente oder Downloads fragt macOS die Terminal-App eventuell einmal, ob sie darauf zugreifen darf.
+7. „Auf GitHub öffnen“ in einem Repository mit Remote auf github.com prüfen: am Ordner des Repositorys, an einer Datei in einem Unterordner und am Fensterhintergrund. In einem Repository ohne GitHub-Remote und außerhalb von Repositorys darf der Eintrag nicht erscheinen. Liegt das Repository in Schreibtisch, Dokumente oder Downloads, kann macOS beim ersten Rechtsklick fragen, ob FinderMenu auf den Ordner zugreifen darf; ohne Erlaubnis fehlt der Eintrag dort.
+
+### 10.3 Protokoll lesen
+
+Die Erweiterung schreibt ins Systemprotokoll, wenn sie startet und wenn sie eine Funktion ausführt:
+
+```sh
+log stream --level info --predicate 'subsystem == "de.adcore.FinderMenu"'
+```
+
+```text
+… Extension launched from /Users/name/Library/Developer/Xcode/DerivedData/…/FinderMenuExtension.appex
+… Running copyPath for 1 item(s)
+```
+
+Eigene Meldungen schreibst du mit einem `Logger`:
+
+```swift
+import os
+
+private let logger = Logger(subsystem: "de.adcore.FinderMenu", category: "CopyFileURLAction")
+
+logger.error("Could not read \(item.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+```
+
+Variable Werte erscheinen im Protokoll als `<private>`, solange sie nicht mit `privacy: .public` markiert sind. Markiere nur Werte so, die jeder lesen darf.
+
+### 10.4 Debugger
+
+Nach dem ersten Rechtsklick läuft der Prozess `FinderMenuExtension`. In Xcode hängst du dich mit **Debug ▸ Attach to Process by PID or Name…** und dem Namen `FinderMenuExtension` an ihn an. Danach halten Breakpoints in `menu(for:)`, `isAvailable(for:)` oder `perform(on:)` an.
+
+### 10.5 Registrierung prüfen
+
+Jede Kopie der App meldet ihre Erweiterung bei macOS an: beim ersten Start, aber auch schon beim Bauen, denn Xcode und `xcodebuild` registrieren jede gebaute App bei LaunchServices (Build-Schritt *RegisterWithLaunchServices*). Welche Kopie aktiv ist, zeigt:
+
+```sh
+pluginkit -m -v -i de.adcore.FinderMenu.FinderMenuExtension
+```
+
+Ein `+` am Zeilenanfang heißt eingeschaltet, ein `-` ausgeschaltet; am Ende steht der Pfad der verwendeten Kopie. Alle angemeldeten Kopien listet:
+
+```sh
+pluginkit -mADv -i de.adcore.FinderMenu.FinderMenuExtension
+```
+
+Liegen mehrere herum, etwa aus verschiedenen DerivedData-Ordnern, aus einem Release-Build oder in `/Applications`, melde die überflüssigen ab und lösche sie anschließend:
+
+```sh
+pluginkit -r <Pfad>/FinderMenu.app/Contents/PlugIns/FinderMenuExtension.appex
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u <Pfad>/FinderMenu.app
+```
+
+### 10.6 Häufige Probleme
+
+| Problem | Ursache und Lösung |
+|---|---|
+| Keine FinderMenu-Einträge im Kontextmenü | Die Erweiterung ist ausgeschaltet, oder alle Funktionen sind in der App ausgeschaltet. In der App prüfen, danach den Finder neu starten. |
+| Neue Funktion fehlt | Nicht in `MenuLayout.entries` eingetragen, in der App ausgeschaltet, `isAvailable(for:)` liefert `false`, oder der Finder verwendet noch die alte Version. Finder neu starten und mit `pluginkit` prüfen, welche Kopie aktiv ist. |
+| „Switch must be exhaustive“ beim Bauen | Ein Fall von `MenuFunction` fehlt in `name`, `symbolName`, `example` oder in `MenuFunction+Action.swift`. |
+| Untermenü fehlt | Keine Funktion darin ist für die Auswahl verfügbar oder eingeschaltet. |
+| Eintrag ohne Symbol | `symbolName` ist falsch geschrieben, oder das Symbol gibt es auf dieser macOS-Version nicht. |
+| Funktion tut nichts | Protokoll prüfen ([Abschnitt 10.3](#103-protokoll-lesen)); häufig verweigert die Sandbox den Zugriff ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). |
+| Text erscheint auf Englisch | Die Übersetzung fehlt im richtigen Katalog (siehe [Abschnitt 9](#9-übersetzung)). |
+| „In Terminal öffnen“ tut nichts | Im Protokoll steht dann „Could not open … folder(s) with …“. Meist fehlt der Lesezugriff: Entitlements der Erweiterung mit `codesign` prüfen ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist)). Öffnet die App das Fenster, aber nicht im Ordner, unterstützt sie keine übergebenen Ordner; dann eine andere Terminal-App wählen. |
+| „Auf GitHub öffnen“ fehlt | Das Repository hat keinen Remote auf github.com (prüfen mit `git remote -v`), der Remote verwendet einen SSH-Alias aus `~/.ssh/config` oder einen GitHub-Enterprise-Server, oder ein Objekt der Auswahl liegt außerhalb des Repositorys (siehe [Abschnitt 12](#wie-auf-github-öffnen-das-repository-findet)). |
+| Einstellung wird nicht übernommen | Zeigt die App beim Ändern einen Fehler, fehlt ihr Schreibzugriff auf den Einstellungsordner. Sonst prüfen, was in `~/Library/Application Support/de.adcore.FinderMenu/Settings.plist` steht. |
+| Menü zeigt einen alten Stand | Eine andere Kopie der App ist angemeldet ([Abschnitt 10.5](#105-registrierung-prüfen)). |
+
+---
+
+## 11. Checkliste für neue Funktionen
+
+- [ ] Fall in `Shared/MenuFunction.swift` mit `name`, `symbolName` und `example`; Texte mit `table: "Shared"`
+- [ ] Aktion in `FinderMenuExtension/Actions/`: ein `struct`, das `CopyAction` (Text kopieren) oder `FinderAction` (alles andere) erfüllt
+- [ ] Alle verwendeten Module importiert (`Foundation`, `AppKit`, `UniformTypeIdentifiers` …)
+- [ ] `isAvailable(for:)` beschränkt die Funktion auf passende Auswahlen und bleibt schnell
+- [ ] `title(for:)` mit Ein- und Mehrzahl, englischem Text und Kommentar
+- [ ] Zuordnung in `FinderMenuExtension/MenuFunction+Action.swift`
+- [ ] Platz in `Shared/MenuLayout.swift`
+- [ ] Deutsche Übersetzungen in `Shared/Shared.xcstrings` und `FinderMenuExtension/Localizable.xcstrings`
+- [ ] `symbolName` existiert (App SF Symbols)
+- [ ] Keine Dateiinhalte nötig, oder Sandbox-Ausnahme ergänzt ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist))
+- [ ] Braucht die Funktion eine Einstellung: `SharedSettings` erweitert und in der App bearbeitbar ([Einstellungen teilen](#einstellungen-zwischen-app-und-erweiterung-teilen))
+- [ ] Ohne Finder ausprobiert ([Abschnitt 10.1](#101-ohne-finder-ausprobieren))
+- [ ] Im Finder ausprobiert: Datei, mehrere Objekte, Ordner, App, Fensterhintergrund, Seitenleiste; in der App aus- und eingeschaltet
+
+---
+
+## 12. Die vorhandenen Funktionen
+
+| Funktion | Fall in `MenuFunction` | Aktion in `Actions/` | Angeboten für | Ergebnis |
+|---|---|---|---|---|
+| In Terminal öffnen | `openInTerminal` | `OpenInTerminalAction.swift` | nur Ordner, auch beim Klick auf den Fensterhintergrund oder die Seitenleiste; auch mehrere | Öffnet jeden Ordner in einem neuen Fenster der eingestellten Terminal-App (Standard: Terminal) |
+| Auf GitHub öffnen | `openOnGitHub` | `OpenOnGitHubAction.swift` | alles in einem Git-Repository mit Remote auf github.com, auch beim Klick auf den Fensterhintergrund; auch mehrere | Öffnet die Seite des Repositorys im Standardbrowser, z. B. `https://github.com/name/Projekt`; Objekte aus mehreren Repositorys öffnen je eine Seite |
+| Pfad kopieren | `copyPath` | `CopyPathAction.swift` | alles | `/Users/name/Documents/Bericht.pdf` |
+| Dateinamen kopieren | `copyName` | `CopyNameAction.swift` | alles; bei Ordnern „Ordnernamen kopieren“ | `Bericht.pdf` |
+| Dateinamen ohne Suffix kopieren | `copyNameWithoutExtension` | `CopyNameWithoutExtensionAction.swift` | nur Dateien, mindestens eine davon mit Suffix | `Bericht` |
+| Pfad mit ~ kopieren | `copyHomeRelativePath` | `CopyHomeRelativePathAction.swift` | Objekte im Benutzerordner | `~/Documents/Bericht.pdf` |
+| Pfad für Terminal kopieren | `copyTerminalPath` | `CopyTerminalPathAction.swift` | alles | `'/Users/name/Meine Dateien/Bericht.pdf'` |
+| „cd“-Befehl kopieren | `copyChangeDirectoryCommand` | `CopyChangeDirectoryCommandAction.swift` | genau ein Ordner, auch beim Klick auf den Fensterhintergrund | `cd '/Users/name/Meine Dateien'` |
+| Markdown-Link kopieren | `copyMarkdownLink` | `CopyMarkdownLinkAction.swift` | alles; nur Bilder: „Markdown-Bild kopieren“ | `[Bericht.pdf](file:///Users/name/Documents/Bericht.pdf)` |
+
+- **Mehrere Objekte:** Jedes Objekt kommt in eine eigene Zeile.
+- **Ausnahme Terminal:** Bei „Pfad für Terminal kopieren“ stehen die Pfade durch Leerzeichen getrennt in einer Zeile, sodass sie zusammen als Argumente eines Befehls eingefügt werden können.
+- **Anführungszeichen:** Pfade mit Leerzeichen, Umlauten oder Sonderzeichen setzt `Shell.quote(_:)` in einfache Anführungszeichen; ein `'` im Namen wird dabei sicher maskiert. Pfade ohne solche Zeichen bleiben unverändert.
+
+### Wie „Auf GitHub öffnen“ das Repository findet
+
+`GitHubRepository` in `FinderMenuExtension/GitHubRepository.swift` liest nur, was Git selbst in der Arbeitskopie ablegt:
+
+1. **Arbeitskopie finden.** Wie Git sucht die Erweiterung `.git` im ausgewählten Objekt und dann in jedem Ordner darüber; die erste Fundstelle gilt. Ein Repository ohne GitHub-Remote innerhalb eines anderen verdeckt deshalb das äußere, genau wie bei Git.
+2. **Konfiguration lesen.** Meist ist `.git` ein Ordner mit der Datei `config`. In verknüpften Worktrees und in Submodulen ist `.git` eine Datei, die mit `gitdir: …` auf den eigentlichen Git-Ordner verweist. Bei Worktrees steht die Konfiguration im Haupt-Repository (`commondir`).
+3. **Remote wählen.** Von den Abschnitten `[remote "…"]` zählen nur die, deren `url` auf github.com zeigt. Gibt es mehrere, gewinnt `origin`, sonst der erste.
+4. **Adresse bilden.** Aus `git@github.com:name/Projekt.git`, `https://github.com/name/Projekt.git`, `ssh://git@github.com:22/name/Projekt` oder `git://github.com/name/Projekt` wird `https://github.com/name/Projekt`. Benutzernamen, Passwörter, Ports und `.git` fallen weg.
+
+Nicht erkannt werden GitHub-Enterprise-Server, SSH-Aliase aus `~/.ssh/config` (etwa `git@github-work:name/Projekt.git`) sowie `insteadOf`-Regeln und `include`-Dateien der Git-Konfiguration.
+
+Die Prüfung läuft bei jedem Rechtsklick. Sie liest nur die Git-Konfiguration (gewöhnliche Dateien bis 1 MB), keine Inhalte der ausgewählten Dateien. Objekte im selben Ordner teilen sich die Suche (`GitWorkingCopy.Lookup`); 2000 ausgewählte Dateien kosten so etwa 25 ms.
+
+Weiterführend: [Finder Sync](https://developer.apple.com/documentation/findersync) in Apples Entwicklerdokumentation.
