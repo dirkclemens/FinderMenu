@@ -1,8 +1,9 @@
 import FinderSync
 import SwiftUI
 
-/// Shows whether the Finder extension is enabled and lets the user choose which functions
-/// appear in the Finder context menu.
+/// Shows whether the Finder extension is enabled and, while “New Window” is on, whether it may
+/// arrange Finder windows, and lets the user choose which functions appear in the Finder
+/// context menu.
 struct ContentView: View {
     @Environment(\.appearsActive) private var appearsActive
     @Environment(SettingsStore.self) private var store
@@ -13,6 +14,10 @@ struct ContentView: View {
             header
             Divider()
             extensionStatus
+            if store.settings.isVisible(.openWindowSideBySide) || store.settings.isVisible(.openWindowStacked) {
+                Divider()
+                FinderAccessView()
+            }
             Divider()
             // The list is longer than most screens allow, so it scrolls; the window can be resized.
             ScrollView {

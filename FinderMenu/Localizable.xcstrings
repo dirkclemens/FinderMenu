@@ -43,6 +43,16 @@
         }
       }
     },
+    "Ask for Permission…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubnis anfragen …"
+          }
+        }
+      }
+    },
     "Choose" : {
       "localizations" : {
         "de" : {
@@ -77,12 +87,42 @@
     "FinderMenu" : {
       "shouldTranslate" : false
     },
+    "FinderMenu isn’t allowed to arrange Finder windows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinderMenu darf keine Finder-Fenster anordnen."
+          }
+        }
+      }
+    },
+    "FinderMenu may arrange Finder windows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinderMenu darf Finder-Fenster anordnen."
+          }
+        }
+      }
+    },
     "No destination folders yet." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Zielordner."
+          }
+        }
+      }
+    },
+    "Open Automation Settings…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation-Einstellungen öffnen …"
           }
         }
       }
@@ -197,12 +237,42 @@
         }
       }
     },
+    "macOS asks for it the first time. If you allow it now, FinderMenu also appears under Privacy & Security > Automation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS fragt beim ersten Mal danach. Mit der Erlaubnis erscheint FinderMenu auch unter Datenschutz & Sicherheit > Automation."
+          }
+        }
+      }
+    },
     "macOS can’t find “%@”. Move the app to the Applications folder and try again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS findet „%@“ nicht. Lege die App in den Ordner „Programme“ und versuche es erneut."
+          }
+        }
+      }
+    },
+    "“New Window” needs permission to control Finder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Neues Fenster“ braucht die Erlaubnis, den Finder zu steuern."
+          }
+        }
+      }
+    },
+    "“New Window” then opens folders without arranging the windows. Turn on “Finder” below “FinderMenu” under Privacy & Security > Automation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Neues Fenster“ öffnet Ordner dann, ohne die Fenster anzuordnen. Unter Datenschutz & Sicherheit > Automation bei „FinderMenu“ den Schalter „Finder“ einschalten."
           }
         }
       }
