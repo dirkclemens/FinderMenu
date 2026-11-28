@@ -15,8 +15,10 @@ nonisolated enum FinderAccessStatus: String, Codable, Sendable {
 
 /// Lets the FinderMenu app ask FinderMenuHelper about its permission to control Finder.
 ///
-/// The permission belongs to the app that sends the Apple Events, the helper, so only the helper
-/// can check it, and only its question makes macOS ask the user. The sandboxed app can't pass
+/// The helper sends the Apple Events, but macOS counts them as FinderMenu.app's, which contains
+/// it: the question, its reason (`NSAppleEventsUsageDescription`) and the entry under
+/// Privacy & Security > Automation belong to the app. The app itself runs in the sandbox, which
+/// doesn't let it send Apple Events to Finder, so the helper checks. The sandboxed app can't pass
 /// arguments to the helper and can only write to the settings folder, so both exchange two small
 /// files there: the app writes a ``Request`` and starts the helper; the helper takes the request,
 /// checks the permission, asks the user if the request says so, and writes a ``Result``.

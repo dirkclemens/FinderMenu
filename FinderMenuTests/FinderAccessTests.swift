@@ -55,6 +55,25 @@ struct FinderAccessTests {
         #expect(FinderPermission.status(for: result) == status)
     }
 
+    /// macOS counts the helper's Apple Events as the app's. Without a reason in the app's
+    /// Info.plist, it declines without asking, and FinderMenu never appears under Automation.
+    @Test("The app, not just the helper, gives a reason for controlling Finder, also in German")
+    func usageDescription() throws {
+        let sourceRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let project = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: sourceRoot.appending(path: "FinderMenu.xcodeproj/project.xcproj")), options: .json5Allowed)
+        let targets = try #require((project as? [String: Any])?["targets"] as? [[String: Any]])
+        for name in ["FinderMenu", "FinderMenuHelper"] {
+            let target = try #require(targets.first { $0["name"] as? String == name }, "\(name)")
+            let settings = target["build-settings"] as? [String: Any]
+            #expect(settings?["INFOPLIST_KEY_NSAppleEventsUsageDescription"] as? String == "FinderMenu arranges Finder windows side by side or one above the other.", "\(name)")
+
+            let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: sourceRoot.appending(path: "\(name)/InfoPlist.xcstrings")))
+            let german = ((((((catalog as? [String: Any])?["strings"] as? [String: Any])?["NSAppleEventsUsageDescription"] as? [String: Any])?["localizations"] as? [String: Any])?["de"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
+            #expect(german == "FinderMenu ordnet Finder-Fenster nebeneinander oder übereinander an.", "\(name)")
+        }
+    }
+
     @Test("Without a request the helper saves nothing; a check without asking saves a result")
     func runRequest() throws {
         try FinderPermission.runRequest(from: exchange)

@@ -11,8 +11,9 @@ enum WindowArrangement {
 /// Opens a folder in a new Finder window next to or below the current one, for “New Window”.
 ///
 /// Only Finder can place its windows, so the helper asks it with AppleScript. The first time,
-/// macOS asks the user whether FinderMenu may control Finder (`NSAppleEventsUsageDescription`
-/// of the helper).
+/// macOS asks the user whether FinderMenu may control Finder. macOS counts the helper's Apple
+/// Events as FinderMenu.app's, so the question uses the app's `NSAppleEventsUsageDescription`;
+/// without it, macOS declines without asking. The helper has the same text, just in case.
 enum FinderWindows {
     /// Splits the usable area of the screen that shows the front Finder window and gives the
     /// halves to that window and to a new window that shows `folder`. Without a Finder window,
