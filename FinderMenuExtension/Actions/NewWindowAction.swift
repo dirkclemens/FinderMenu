@@ -1,8 +1,8 @@
 import Foundation
 
 /// The functions in the New Window submenu: open the folder in a new Finder window next to the
-/// current one or below it, each taking half of the screen. FinderMenuHelper asks Finder to
-/// arrange the windows (see ``HelperAction``).
+/// current one or below it, in the same size. FinderMenuHelper asks Finder to arrange the
+/// windows (see ``HelperAction``).
 ///
 /// Only offered for a single folder: a selected one, the folder of a window background (which
 /// then shows twice) or a sidebar entry.

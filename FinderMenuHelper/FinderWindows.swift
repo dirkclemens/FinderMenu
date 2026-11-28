@@ -2,9 +2,9 @@ import AppKit
 
 /// How “New Window” places the current Finder window and the new one.
 enum WindowArrangement {
-    /// The current window on the left half of the screen, the new one on the right.
+    /// The current window on the left, the new one to its right.
     case sideBySide
-    /// The current window on the top half of the screen, the new one below.
+    /// The current window on top, the new one below it.
     case stacked
 }
 
@@ -15,9 +15,10 @@ enum WindowArrangement {
 /// Events as FinderMenu.app's, so the question uses the app's `NSAppleEventsUsageDescription`;
 /// without it, macOS declines without asking. The helper has the same text, just in case.
 enum FinderWindows {
-    /// Splits the usable area of the screen that shows the front Finder window and gives the
-    /// halves to that window and to a new window that shows `folder`. Without a Finder window,
-    /// only the new window opens, in its half.
+    /// Opens `folder` in a new Finder window of the same size as the front Finder window and
+    /// places it to the right of that window or below it (see
+    /// ``WindowLayout/pair(for:in:arrangement:)``). Without a Finder window there is no size to
+    /// take, so Finder opens the folder as usual.
     @MainActor static func open(_ folder: URL, arrangement: WindowArrangement) throws {
         let screens = NSScreen.screens.map { (frame: $0.frame, visibleFrame: $0.visibleFrame) }
         guard let mainScreenHeight = screens.first?.frame.height else {
@@ -26,16 +27,17 @@ enum FinderWindows {
         }
         do {
             let frontBounds = try run(frontWindowBoundsScript).flatMap(boundsList(from:))
-            let frontWindow = frontBounds.flatMap { WindowLayout.rect(fromFinderBounds: $0, mainScreenHeight: mainScreenHeight) }
-            guard let area = WindowLayout.visibleFrame(for: frontWindow, screens: screens) else {
+            guard let frontWindow = frontBounds.flatMap({ WindowLayout.rect(fromFinderBounds: $0, mainScreenHeight: mainScreenHeight) }),
+                  let area = WindowLayout.visibleFrame(for: frontWindow, screens: screens)
+            else {
                 NSWorkspace.shared.open(folder)
                 return
             }
-            let halves = WindowLayout.halves(of: area, arrangement: arrangement)
+            let pair = WindowLayout.pair(for: frontWindow, in: area, arrangement: arrangement)
             _ = try run(arrangeScript(
                 folder: folder.plainPath,
-                currentBounds: frontWindow == nil ? nil : WindowLayout.finderBounds(of: halves.current, mainScreenHeight: mainScreenHeight),
-                newBounds: WindowLayout.finderBounds(of: halves.new, mainScreenHeight: mainScreenHeight)))
+                currentBounds: WindowLayout.finderBounds(of: pair.current, mainScreenHeight: mainScreenHeight),
+                newBounds: WindowLayout.finderBounds(of: pair.new, mainScreenHeight: mainScreenHeight)))
         } catch FinderWindowError.notAllowed {
             // Show the folder at least, then explain how to allow the rest.
             NSWorkspace.shared.open(folder)
@@ -51,14 +53,12 @@ enum FinderWindows {
         end tell
         """
 
-    /// Sets the front Finder window to `currentBounds`, unless it's `nil`, and opens `folder` in
+    /// Sets the front Finder window to `currentBounds`, if it's still there, and opens `folder` in
     /// a new window with `newBounds`. Bounds are `[left, top, right, bottom]` in Finder's
     /// coordinates.
-    static func arrangeScript(folder: String, currentBounds: [Int]?, newBounds: [Int]) -> String {
+    static func arrangeScript(folder: String, currentBounds: [Int], newBounds: [Int]) -> String {
         var lines = [#"tell application "Finder""#]
-        if let currentBounds {
-            lines.append("    if (count of Finder windows) > 0 then set bounds of front Finder window to \(list(currentBounds))")
-        }
+        lines.append("    if (count of Finder windows) > 0 then set bounds of front Finder window to \(list(currentBounds))")
         lines.append("    set newWindow to make new Finder window to (POSIX file \(appleScriptString(folder)) as alias)")
         lines.append("    set bounds of newWindow to \(list(newBounds))")
         lines.append("    activate")
@@ -99,19 +99,37 @@ enum FinderWindows {
 
 /// Screen geometry for ``FinderWindows``.
 enum WindowLayout {
-    /// The two halves of `area`: left and right, or top and bottom. The first one is for the
-    /// current window. Both use Cocoa coordinates, in which y grows upwards.
-    static func halves(of area: CGRect, arrangement: WindowArrangement) -> (current: CGRect, new: CGRect) {
+    /// Where `window` and a new window of the same size go: the new one directly to the right of
+    /// it, or directly below it. Both use Cocoa coordinates, in which y grows upwards.
+    ///
+    /// The pair starts where `window` is and only moves as far as needed to fit into `area`, the
+    /// usable part of the screen; the current window may therefore move a bit. If two windows of
+    /// that size don't fit next to each other, or one above the other, both get half of `area`
+    /// in that direction and keep their size in the other one.
+    static func pair(for window: CGRect, in area: CGRect, arrangement: WindowArrangement) -> (current: CGRect, new: CGRect) {
+        var size = CGSize(width: min(window.width, area.width), height: min(window.height, area.height))
         switch arrangement {
         case .sideBySide:
-            let width = (area.width / 2).rounded(.down)
-            return (CGRect(x: area.minX, y: area.minY, width: width, height: area.height),
-                    CGRect(x: area.minX + width, y: area.minY, width: area.width - width, height: area.height))
+            size.width = min(size.width, (area.width / 2).rounded(.down))
+            let current = CGRect(
+                x: clamp(window.minX, to: area.minX...(area.maxX - 2 * size.width)),
+                y: clamp(window.minY, to: area.minY...(area.maxY - size.height)),
+                width: size.width, height: size.height)
+            return (current, current.offsetBy(dx: size.width, dy: 0))
         case .stacked:
-            let height = (area.height / 2).rounded(.down)
-            return (CGRect(x: area.minX, y: area.maxY - height, width: area.width, height: height),
-                    CGRect(x: area.minX, y: area.minY, width: area.width, height: area.height - height))
+            size.height = min(size.height, (area.height / 2).rounded(.down))
+            // The current window keeps its top edge if there is room below it.
+            let top = clamp(window.maxY, to: (area.minY + 2 * size.height)...area.maxY)
+            let current = CGRect(
+                x: clamp(window.minX, to: area.minX...(area.maxX - size.width)),
+                y: top - size.height,
+                width: size.width, height: size.height)
+            return (current, current.offsetBy(dx: 0, dy: -size.height))
         }
+    }
+
+    private static func clamp(_ value: CGFloat, to range: ClosedRange<CGFloat>) -> CGFloat {
+        min(max(value, range.lowerBound), range.upperBound)
     }
 
     /// `rect` in Cocoa coordinates (origin at the bottom left of the main screen, y up) as
