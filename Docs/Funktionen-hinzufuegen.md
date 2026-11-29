@@ -29,6 +29,23 @@ FinderMenu besteht aus drei Targets, gemeinsamem Code und Tests:
 - **`Shared/`** gehört zu allen drei Targets und zu den Tests. Dort steht, welche Funktionen es gibt, wie das Menü aufgebaut ist und wie Aufträge an FinderMenuHelper aussehen. So verwenden alle dieselbe Liste.
 - **FinderMenuTests** enthält die automatischen Tests. Es kompiliert den Code aus `Shared/`, `FinderMenuExtension/` und `FinderMenuHelper/` selbst mit und läuft ohne App und ohne Sandbox (siehe [Abschnitt 10.1](#101-automatische-tests)).
 
+### Systemvoraussetzungen
+
+FinderMenu läuft ab **macOS 14 Sonoma**, auf Macs mit Apple Silicon und mit Intel-Prozessor. Festgelegt ist das in den Build-Einstellungen des Projekts, nicht der einzelnen Targets, und gilt damit für App, Erweiterung, Helper und Tests:
+
+| Einstellung | Wert | Wirkung |
+|---|---|---|
+| `MACOSX_DEPLOYMENT_TARGET` | `14.0` | Mindestversion; landet als `LSMinimumSystemVersion` in den Info.plists |
+| `ARCHS` | `arm64 x86_64` | Universal Binary. Xcode 27 baut ohne diese Einstellung nur `arm64` (`ARCHS_STANDARD`). Debug-Builds enthalten trotzdem nur die Architektur des eigenen Macs (`ONLY_ACTIVE_ARCH`), Release-Builds beide. |
+
+macOS 14 ist die Grenze, weil die App `@Observable`, `onChange(of:initial:)` und `NSApplication.activate()` verwendet und „In Terminal öffnen“ das Symbol `apple.terminal`; all das gibt es erst ab macOS 14. Für neue Funktionen heißt das:
+
+- **Neuere APIs:** Der Compiler meldet einen Fehler, wenn Code eine API verwendet, die es unter macOS 14 noch nicht gibt. Dann die API mit `if #available(macOS 15, *)` absichern und für ältere Versionen einen Ersatz vorsehen.
+- **SF Symbols** prüft der Compiler nicht. Fehlt ein Symbol auf einer älteren macOS-Version, bleibt der Platz im Menü leer. In der App SF Symbols steht im Informationsbereich, ab welcher Version es ein Symbol gibt.
+- **Prüfen:** `lipo -archs FinderMenu.app/Contents/MacOS/FinderMenu` zeigt die Architekturen (`x86_64 arm64`), `vtool -show-build` die Mindestversion (`minos 14.0`); beides gilt auch für `PlugIns/FinderMenuExtension.appex` und `Helpers/FinderMenuHelper.app`.
+- **Systemeinstellungen:** Der Schalter für die Erweiterung liegt unter macOS 14 bei Datenschutz & Sicherheit > Erweiterungen > Hinzugefügte Erweiterungen, ab macOS 15.2 bei Allgemein > Anmeldeobjekte & Erweiterungen. „Erweiterungseinstellungen öffnen …“ in der App öffnet jeweils die richtige Stelle. Die Automation-Erlaubnis liegt überall unter Datenschutz & Sicherheit > Automation.
+- **Icon:** Xcode erzeugt aus `AppIcon.icon` zusätzlich fertige Bilder bis 1024 Pixel und `AppIcon.icns`, die ältere macOS-Versionen anzeigen.
+
 ### Die Bausteine einer Funktion
 
 Jede Funktion besteht aus vier Teilen:
@@ -1125,6 +1142,7 @@ Mehr zu String-Katalogen: [Localizing and varying text with a string catalog](ht
 Das Target **FinderMenuTests** prüft die Funktionen ohne Finder, mit [Swift Testing](https://developer.apple.com/documentation/testing): Verfügbarkeit, Titel und Texte der Aktionen, den Aufbau des Menüs samt Tags, die Einstellungen und alles, was der Helper an Dateien ändert.
 
 - **Starten:** Schema **FinderMenu** wählen und ⌘U drücken. Einzelne Tests startest du mit der Raute neben `@Test` oder im Test-Navigator (⌘6). Im Terminal, im Projektordner: `xcodebuild test -scheme FinderMenu -destination 'platform=macOS'`.
+- **Intel:** Auf einem Mac mit Apple Silicon laufen die Tests mit `xcodebuild test -scheme FinderMenu -destination 'platform=macOS,arch=x86_64'` auch als Intel-Code, unter Rosetta (siehe [Systemvoraussetzungen](#systemvoraussetzungen)).
 - **Aufbau:** Die Tests laufen ohne Host-App und ohne Sandbox. FinderMenuTests kompiliert dafür den Code aus `Shared/`, `FinderMenuExtension/` und `FinderMenuHelper/` selbst mit; ein `@testable import` ist nicht nötig. Ausgenommen sind der Einstiegspunkt des Helpers, die `Info.plist` der Erweiterung und die String-Kataloge (`membership-exceptions` in `project.xcproj`). Neue Dateien in diesen Ordnern gehören automatisch dazu.
 - **Schema:** Xcode nimmt Tests ohne Host-App nicht von selbst in das Schema der App auf. Das geteilte Schema `FinderMenu.xcodeproj/xcshareddata/xcschemes/FinderMenu.xcscheme` enthält sie deshalb ausdrücklich.
 - **Echtes Dateisystem:** Jeder Test arbeitet in einem eigenen temporären Ordner, der danach gelöscht wird. Ein Skript, das der Helper ausführbar macht, läuft im Test also wirklich. Die Einstellungen der App lesen die Tests nur, etwa für die Zielordner unter „Kopieren nach“.
@@ -1270,6 +1288,8 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 | Problem | Ursache und Lösung |
 |---|---|
 | Keine FinderMenu-Einträge im Kontextmenü | Die Erweiterung ist ausgeschaltet, oder alle Funktionen sind in der App ausgeschaltet. In der App prüfen, danach den Finder neu starten. |
+| macOS 15.0 oder 15.1: kein Schalter für die Erweiterung | Diesen beiden Versionen fehlt in den Systemeinstellungen die Liste der Finder-Erweiterungen; Apple hat sie mit macOS 15.2 nachgereicht. Am besten aktualisieren, sonst im Terminal einschalten: `pluginkit -e use -i de.adcore.FinderMenu.FinderMenuExtension`, danach den Finder neu starten. |
+| App lässt sich nicht öffnen, macOS meldet, sie sei mit dieser macOS-Version nicht kompatibel | Der Mac hat eine ältere Version als macOS 14 ([Systemvoraussetzungen](#systemvoraussetzungen)). |
 | Neue Funktion fehlt | Nicht in `MenuLayout.entries` eingetragen, in der App ausgeschaltet, `isAvailable(for:)` liefert `false`, oder der Finder verwendet noch die alte Version. Finder neu starten und mit `pluginkit` prüfen, welche Kopie aktiv ist. |
 | „Switch must be exhaustive“ beim Bauen | Ein Fall von `MenuFunction` fehlt in `name`, `symbolName`, `example` oder in `MenuFunction+Action.swift`. |
 | Untermenü fehlt | Keine Funktion darin ist für die Auswahl verfügbar oder eingeschaltet. |
@@ -1302,7 +1322,7 @@ Beim Bauen entsteht FinderMenuHelper.app außerdem einzeln neben FinderMenu.app 
 - [ ] Zuordnung in `FinderMenuExtension/MenuFunction+Action.swift`
 - [ ] Platz in `Shared/MenuLayout.swift`
 - [ ] Deutsche Übersetzungen in `Shared/Shared.xcstrings` und `FinderMenuExtension/Localizable.xcstrings`
-- [ ] `symbolName` existiert (App SF Symbols)
+- [ ] `symbolName` existiert schon unter macOS 14 (App SF Symbols, [Systemvoraussetzungen](#systemvoraussetzungen)); neuere APIs mit `#available` abgesichert
 - [ ] Keine Dateiinhalte nötig, oder Sandbox-Ausnahme ergänzt ([Abschnitt 8](#8-was-in-der-sandbox-möglich-ist))
 - [ ] Braucht die Funktion eine Einstellung: `SharedSettings` erweitert und in der App bearbeitbar ([Einstellungen teilen](#einstellungen-zwischen-app-und-erweiterung-teilen))
 - [ ] Tests in `FinderMenuTests/` ergänzt, Aufzählungen in `MenuTests.swift` angepasst, alle Tests grün (⌘U, [Abschnitt 10.1](#101-automatische-tests))
