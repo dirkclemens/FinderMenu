@@ -1,0 +1,3 @@
+# local build counter (see the "Build counter" script phase)
+.buildcounter
+/build/
