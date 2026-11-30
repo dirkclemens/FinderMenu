@@ -107,6 +107,16 @@
         }
       }
     },
+    "More functions in the Finder’s context menu – copy paths, open in Terminal, new files, symbolic links and more." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Funktionen im Kontextmenü des Finders – Pfade kopieren, im Terminal öffnen, neue Dateien, symbolische Links und mehr."
+          }
+        }
+      }
+    },
     "No destination folders yet." : {
       "localizations" : {
         "de" : {
